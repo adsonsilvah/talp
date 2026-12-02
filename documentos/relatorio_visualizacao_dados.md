@@ -5,122 +5,142 @@ IA no Ensino Superior — Percepções Estudantis e Integridade Acadêmica
 Adson Silva
 
 # 1. Caracterização do domínio
-O avanço das tecnologias assistivas de escrita e de inteligência artificial generativa (como ChatGPT, Grammarly e QuillBot) no ensino superior introduziu desafios imediatos para estudantes, docentes e gestores universitários: compreender quais ferramentas já são conhecidas pelo corpo discente, para quais finalidades estão sendo utilizadas ou cogitadas, onde os próprios estudantes traçam a fronteira ética entre auxílio legítimo (como revisão gramatical) e fraude acadêmica (como redação integral de trabalhos por IA), e que tipo de regulação institucional é esperado.
+O domínio deste trabalho é o uso de tecnologias de escrita assistida e de inteligência artificial generativa (como Grammarly, ChatGPT e QuillBot) por estudantes do ensino superior. A popularização dessas ferramentas criou um problema para docentes e gestores universitários: entender quais ferramentas os estudantes conhecem, para quais finalidades as utilizam ou consideram utilizar, onde eles próprios traçam o limite entre o auxílio legítimo (apoio gramatical) e a violação da integridade acadêmica (redação integral de um trabalho) e que tipo de política institucional preferem. O painel interativo desenvolvido (Python, Dash e Plotly) organiza 13 visualizações em quatro seções — Perfil dos respondentes, Conhecimento e finalidades, Integridade acadêmica e Políticas institucionais — para apoiar a exploração descritiva dessas percepções sem distorcer escalas ordinais, denominadores ou respostas de múltipla escolha.
 
-A visualização desenvolvida resolve o problema de exploração descritiva e comparação multidimensional dessas percepções estudantis sem distorcer escalas ordinais, denominadores ou respostas de múltipla escolha. Os dados utilizados provêm do levantamento empírico realizado na *University of Liverpool* (Reino Unido) entre março e abril de 2023, com $n = 2.555$ estudantes respondentes voluntários, publicado por Johnston et al. (2024) no periódico *International Journal for Educational Integrity* ([DOI: 10.1007/s40979-024-00149-4](https://doi.org/10.1007/s40979-024-00149-4)) e depositado sob licença CC BY 4.0 no catálogo oficial da instituição ([DOI: 10.17638/datacat.liverpool.ac.uk/2297](https://doi.org/10.17638/datacat.liverpool.ac.uk/2297)). Por privacidade e rigor metodológico, o artefato processado (`data/processed/liverpool2023.json`) retém exclusivamente as variáveis fechadas validadas, descartando campos de texto livre e registro bruto de consentimento.
+A base de dados utilizada é o levantamento realizado na University of Liverpool (Reino Unido) entre março e abril de 2023, com 2.555 estudantes respondentes (uma resposta por linha), disponibilizado por Parsons e Johnston (2023) no catálogo de dados da universidade sob licença CC BY 4.0 (DOI: 10.17638/datacat.liverpool.ac.uk/2297) e analisado por Johnston et al. (2024) no International Journal for Educational Integrity (DOI: 10.1007/s40979-024-00149-4). No pré-processamento foram mantidas apenas as respostas fechadas do questionário; o campo de consentimento e as sete colunas de texto livre foram excluídos, sem imputação, ponderação ou deduplicação.
 
 # 2. Abstração de Dados
-Tipo de dataset: Tabela (*Flat Table* multidimensional com 2.555 itens/linhas representando estudantes respondentes e atributos originais fechados e derivados).
+Tipo de dataset: Tabela (table) — cada item (linha) é um estudante respondente (2.555 itens) e cada atributo (coluna) é uma resposta fechada do questionário ou um valor derivado dela.
 
-Table 1. Abstração de Dados
+**Table 1. Abstração de Dados**
+
 | Nome do atributo | Descrição do atributo | Tipo Abstrato | Domínio |
 |---|---|---|---|
-| `faculty` | Faculdade à qual o estudante pertence na universidade | Categórico (nominal) | `Humanities and Social Sciences`, `Health and Life Sciences`, `Science and Engineering`, `Not sure` |
-| `study_level` | Nível de estudo atual do respondente | Categórico (nominal) | `Undergraduate`, `Postgraduate - Taught`, `Postgraduate - Research`, `Foundation`, `Not sure` |
-| `confidence` | Grau de confiança autodeclarado na escrita acadêmica | Ordenado (ordinal) | $\{1, 2, 3, 4, 5\}$ ($1 =$ nada confiante; $5 =$ muito confiante) |
-| `awareness` | Tecnologias assistivas/IA conhecidas previamente pelo estudante (multirresposta) | Categórico (conjunto de itens nominais) | Subconjuntos não vazios de `{Grammarly, Chat GPT, QuillBot, DALI-E, ChatSonic, Jasper Chat, None of the above, Other}` |
-| `purposes` | Finalidades para as quais utilizou ou considerou utilizar as tecnologias (multirresposta) | Categórico (conjunto de itens nominais) | Subconjuntos não vazios de `{Academic, Personal, Professional, I have not used or considered using them, Prefer not to say, Other}` |
-| `grammar_attitude` | Posição sobre o uso de tecnologia por outro estudante para auxílio gramatical em trabalho acadêmico | Ordenado (ordinal de 5 níveis) + categoria separada (`Other`) | `Supportive`, `Somewhat supportive`, `Neutral`, `Somewhat unsupportive`, `Unsupportive`, `Other` |
-| `essay_attitude` | Posição sobre o uso de tecnologia por outro estudante para redigir integralmente um ensaio/trabalho | Ordenado (ordinal de 5 níveis) + categoria separada (`Other`) | `Supportive`, `Somewhat supportive`, `Neutral`, `Somewhat unsupportive`, `Unsupportive`, `Other` |
-| `policy` | Preferência sobre como a universidade deve regulamentar o uso dessas tecnologias | Categórico (nominal) | `Have a university wide policy...`, `Let departments/faculties decide...`, `Let lecturers decide individual policies...`, `Allow them to be used however the students wish`, `Ban them entirely`, `Other` |
-| `tool_count` | Quantidade de ferramentas conhecidas por estudante (atributo derivado a partir da cardinalidade de `awareness`, excluindo `None of the above`) | Ordenado (ordinal discreto) | `{"0", "1", "2", "3", "4+"}` |
-| `count` / `percent` | Frequência absoluta e proporção percentual no recorte ou subgrupo (atributos derivados de agregação com denominador explícito) | Ordenado quantitativo (sequencial) | Contagem: $[0, 2555]$; Percentual: $[0\%, 100\%]$ |
+| faculty | Faculdade à qual o estudante pertence | Categórico | Humanidades e Ciências Sociais, Saúde e Ciências da Vida, Ciências e Engenharia, Não identificado |
+| study_level | Nível de estudo do estudante | Categórico | Graduação, Pós-graduação (disciplinas), Pós-graduação (pesquisa), Preparatório (Foundation), Não identificado |
+| confidence | Confiança autodeclarada na própria escrita acadêmica | Ordenado ordinal | {1, 2, 3, 4, 5} (1 = nada confiante; 5 = muito confiante) |
+| awareness | Ferramentas que o estudante conhecia (multirresposta) | Categórico (conjunto de valores) | Grammarly, ChatGPT, QuillBot, DALI-E, ChatSonic, Jasper Chat, Outro, Nenhuma das opções |
+| purposes | Finalidades para as quais utilizou ou considerou utilizar as ferramentas (multirresposta) | Categórico (conjunto de valores) | Acadêmica, Pessoal, Profissional, Não utilizou nem considerou, Prefere não informar, Outro |
+| grammar_attitude | Posição sobre outro estudante usar a tecnologia para apoio gramatical em um trabalho | Ordenado ordinal (5 níveis) + categoria à parte “Outro” | Favorável, Parcialmente favorável, Neutro, Parcialmente contrário, Contrário, Outro |
+| essay_attitude | Posição sobre outro estudante usar a tecnologia para redigir integralmente um trabalho | Ordenado ordinal (5 níveis) + categoria à parte “Outro” | Favorável, Parcialmente favorável, Neutro, Parcialmente contrário, Contrário, Outro |
+| policy | Política institucional preferida para o uso dessas tecnologias | Categórico | Política única da universidade, Políticas por faculdade, Decisão de cada professor, Liberdade de uso, Banimento completo, Outro |
+| tool_count | Número de ferramentas conhecidas (atributo derivado a partir de awareness, excluindo “Nenhuma das opções”) | Ordenado ordinal | 0, 1, 2, 3, 4+ |
+| count / percent | Contagem e percentual de respondentes por categoria (atributos derivados por agregação, com denominador explícito) | Ordenado quantitativo | [0, 2.555] / [0%, 100%] |
 
 # 3. Abstração de Tarefas
-A abstração de tarefas segue a **taxonomia multinível de ações e alvos de Munzner (2014)** (*Visualization Analysis and Design*, Cap. 3 — *Why: Task Abstraction*, articulando ações de análise *Discover / Present*, busca *Lookup / Locate / Browse / Explore* e consulta *Identify / Compare / Summarize* sobre alvos de distribuições, extremos, proporções e correlações/dependências).
+As tarefas foram abstraídas segundo a taxonomia de ações e alvos de Munzner (2014, cap. 3 — Why: Task Abstraction), que combina ações de análise (discover, present), de busca (lookup, locate, browse, explore) e de consulta (identify, compare, summarize) aplicadas a alvos como distribuições, extremos, relações parte-todo, correlações e dependências.
 
-Table 2. Abstração de Tarefas
+**Table 2. Abstração de Tarefas**
+
 | Tarefa de domínio | Tarefa abstrata |
 |---|---|
-| **T1.** Identificar a composição demográfica da amostra de estudantes por faculdade e por nível de estudo, isolada e conjuntamente. | *Summarize* distribution; *Identify* proportions / part-to-whole relationships and hierarchical subdivisions across categorical attributes (`faculty`, `study_level`). |
-| **T2.** Analisar a distribuição do nível de confiança na escrita acadêmica (1 a 5) e compará-la entre faixas ordinais da amostra. | *Summarize* ordinal distribution; *Identify* mode, dispersion and skewness across the discrete scale (`confidence`). |
-| **T3.** Identificar quais ferramentas de IA são mais conhecidas e quantas ferramentas compõem o repertório típico do estudante. | *Identify* extremes (ranking of frequency) and *Summarize* discrete distribution of set cardinality (`awareness`, `tool_count`). |
-| **T4.** Comparar as finalidades de uso ou consideração de uso (acadêmica, pessoal, profissional, não uso e recusa) na amostra discente. | *Compare* values across non-exclusive categorical items, preserving non-use and refusal categories (`purposes`). |
-| **T5.** Explorar a relação entre o conhecimento de cada ferramenta e a conversão para finalidade acadêmica, bem como a associação entre confiança na escrita e seleção da finalidade acadêmica. | *Explore* / *Compare* correlation and joint distribution between two attributes (`awareness` × `purposes` and `confidence` × `purposes`). |
-| **T6.** Comparar o contraste ético entre o apoio gramatical e a redação integral por IA, tanto nas distribuições marginais quanto na transição de opinião do mesmo indivíduo. | *Compare* diverging ordinal distributions and *Discover* joint dependency / cluster patterns in a 2D contingency matrix (`grammar_attitude` × `essay_attitude`). |
-| **T7.** Identificar as políticas institucionais preferidas pelos estudantes e comparar como a aceitação do uso gramatical versus redação integral varia conforme a política defendida. | *Identify* ranking of categorical preferences and *Compare* paired quantitative values (gaps/spans) across categories (`policy` × `grammar_attitude`, `essay_attitude`). |
+| T1. Conhecer a composição da amostra por faculdade e por nível de estudo, separadamente e em conjunto. | Summarize distribuição; identify relação parte-todo; compare distribuições de nível de estudo entre faculdades (faculty, study_level). |
+| T2. Analisar como se distribui a confiança dos estudantes na própria escrita acadêmica. | Summarize distribuição de atributo ordinal; identify moda e extremos (confidence). |
+| T3. Identificar as ferramentas mais conhecidas e o tamanho do repertório de cada estudante. | Identify extremos (ranking); summarize distribuição (awareness, tool_count). |
+| T4. Comparar as finalidades de uso ou de consideração de uso, incluindo não uso e recusa em responder. | Compare valores entre categorias não exclusivas (purposes). |
+| T5. Investigar se conhecer uma ferramenta se converte em uso acadêmico e se a confiança na escrita está associada à finalidade acadêmica. | Explore / compare correlação entre atributos (awareness × purposes; confidence × purposes). |
+| T6. Comparar a aceitação do apoio gramatical com a da redação integral, no agregado e na combinação de respostas de cada estudante. | Compare distribuições ordinais divergentes; discover dependência na distribuição conjunta (grammar_attitude × essay_attitude). |
+| T7. Identificar a política institucional preferida e comparar a aceitação de cada uso entre os grupos de política. | Identify extremos (ranking); compare valores entre grupos (policy × grammar_attitude, essay_attitude). |
 
 # 4. Codificação Visual
-
 ## 4.1. Mapeamento tarefas x codificação
+As codificações foram escolhidas segundo os critérios de expressividade e eficácia de Munzner (2014): atributos quantitativos são codificados preferencialmente por posição em escala comum e por comprimento, os canais de maior precisão perceptiva; atributos categóricos, por regiões espaciais separadas e matiz; atributos ordinais mantêm sua ordem natural no eixo. Todos os gráficos exibem o valor exato em rótulos ou no tooltip, e o painel permite alternar entre percentuais e contagens e filtrar os dados por faculdade.
 
-Tabela 3. Lista de codificações visuais
+**Tabela 3. Lista de codificações visuais**
+
 | ID | Tarefa(s) associada (id) | Codificação visual | Atributos utilizados e Justificativa |
 |---|---|---|---|
-| **1** | T1 | Gráfico de Barras Horizontais (`profile.faculty`) | **Atributos:** `faculty` (categórico) e `percent`/`count` (quantitativo). **Justificativa (Munzner, 2014):** Marcas de linha com canal de posição horizontal em escala comum (canal de maior eficácia perceptual para dados quantitativos) e posição vertical ordenada por frequência, permitindo leitura imediata de rótulos longos sem inclinação de texto. |
-| **2** | T1 | Gráfico de Rosca / *Donut Chart* (`profile.study_level`) | **Atributos:** `study_level` (categórico de escolha única) e `percent`/`count` (quantitativo). **Justificativa:** Marca de área radial (ângulo/arco + matiz categórico) adequada quando as categorias são mutuamente exclusivas, poucas (5 categorias) e somam exatamente 100%, evidenciando a relação parte-todo (predominância da Graduação). |
-| **3** | T1 | Gráfico de Colunas Verticais Agrupadas (`profile.faculty_study_level`) | **Atributos:** `faculty` (eixo horizontal X), `study_level` (matiz categórico em subcolunas), frequência absoluta ($n$) e proporção percentual ($\%$ relativo a cada faculdade) no eixo vertical Y. **Justificativa (Munzner, 2014):** Marcas de barra com canal de posição espacial vertical em escala comum a partir de base zero para comparar a distribuição de níveis de estudo entre as faculdades. Substitui a representação em treemap (área 2D) que causava sobreposição de rótulos e esmagamento perceptual de categorias minoritárias. Com as colunas verticais agrupadas e os valores impressos no topo de cada barra (`n = ... (%...)`), o leitor tem acesso imediato à quantidade exata de respondentes sem ambiguidade. |
-| **4** | T2 | Gráfico de Colunas Verticais Ordinais (`profile.confidence`) | **Atributos:** `confidence` (ordinal $1\text{–}5$) e `percent`/`count` (quantitativo). **Justificativa:** Preserva a ordem intrínseca do atributo ordinal no eixo espacial horizontal discreto ($1 \to 5$) e codifica a frequência na altura vertical a partir de base zero, evitando calcular médias numéricas indevidas em escala ordinal ou usar curvas contínuas. |
-| **5** | T3 | Gráfico de Barras Horizontais (`awareness.awareness`) | **Atributos:** `awareness` (categórico multirresposta) e `percent`/`count` (quantitativo). **Justificativa:** Como o atributo admite múltiplas seleções por respondente (a soma ultrapassa 100%), gráficos de parte-todo (pizza/empilhados a 100%) seriam incorretos. Barras horizontais alinhadas na mesma base zero permitem comparar a popularidade de cada ferramenta com máxima precisão. |
-| **6** | T4 | Gráfico de Barras Horizontais (`awareness.purposes`) | **Atributos:** `purposes` (categórico multirresposta) e `percent`/`count` (quantitativo). **Justificativa:** Codifica cada finalidade (incluindo não utilização e recusa) por comprimento horizontal em escala comum, preservando a natureza não exclusiva das respostas e mantendo a transparência amostral. |
-| **7** | T5 | Gráfico de Dispersão de Bolhas / *Bubble Scatter Plot* (`awareness.tools_academic`) | **Atributos:** `% que conhece a ferramenta` (quantitativo, eixo X), `% com finalidade acadêmica dentre os que conhecem` (quantitativo, eixo Y), `acad_n` (quantitativo, tamanho da marca) e `awareness` (categórico, rótulo). **Justificativa:** Utiliza os dois canais mais eficazes (posição planar X e Y) combinados ao canal de área (tamanho do círculo) para cruzar alcance geral da ferramenta com sua taxa de conversão para uso acadêmico. |
-| **8** | T3 | Polígono de Frequência / Gráfico de Área com Marcadores (`awareness.repertoire`) | **Atributos:** `tool_count` (ordinal discreto `0` a `4+`) e `percent`/`count` (quantitativo). **Justificativa:** Marcas de ponto conectadas por linhas e área preenchida até a base zero destacam a forma unimodal e a concentração central da distribuição discreta do tamanho do repertório de ferramentas por estudante. |
-| **9** | T5 | Mapa de Calor / *Heatmap* $2 \times 5$ (`awareness.confidence_academic`) | **Atributos:** `confidence` (ordinal $1\text{–}5$, eixo X), seleção da finalidade `Academic` (categórico binário, eixo Y) e proporção condicional por coluna (quantitativo). **Justificativa:** Alinhamento matricial 2D com canal de luminância sequencial azul (`#ffffff` $\to$ `#0c3064`) normalizado por coluna de confiança, permitindo inspecionar a distribuição condicional sem viés do tamanho desigual das faixas de confiança. |
-| **10** | T6 | Gráfico de Barras Empilhadas Divergentes a 100% (`academic_integrity.acceptance`) | **Atributos:** `grammar_attitude` e `essay_attitude` (ordinais de 5 níveis + `Other`) e `percent` (quantitativo). **Justificativa:** Empilhamento a 100% com escala cromática divergente (azul escuro/claro para favorável, cinza neutro `#cbd5e1` no centro, vermelho claro/escuro para contrário) e textura hachurada (`/`) em cinza claro (`#e2e8f0`) para separar semanticamente a categoria não-ordinal `Outro`. |
-| **11** | T6 | Mapa de Calor / *Heatmap* $6 \times 6$ (`academic_integrity.attitude_matrix`) | **Atributos:** `grammar_attitude` (eixo Y), `essay_attitude` (eixo X) e `percent`/`count` conjunto no total da amostra (luminância + texto). **Justificativa:** Enquanto o gráfico 10 compara distribuições marginais separadas, a matriz $6 \times 6$ codifica a distribuição conjunta pareada por indivíduo, revelando em quais células a massa de respondentes se concentra. |
-| **12** | T7 | Gráfico de Barras Horizontais (`policies.policies`) | **Atributos:** `policy` (categórico nominal) e `percent`/`count` (quantitativo). **Justificativa:** Posição horizontal em base comum ordenada de forma decrescente pela frequência observada, facilitando a identificação imediata da política institucional preferida pela maioria relativa. |
-| **13** | T7 | Gráfico de Barras Agrupadas Horizontais (`policies.policy_integrity`) | **Atributos:** `policy` (eixo Y), `% favorável ao apoio gramatical` (barra azul `#0c3064`), `% favorável à redação integral` (barra vermelha `#ed1c24`) e `percent`/`count` (quantitativo). **Justificativa (Munzner, 2014):** Marcas de barra alinhadas em base comum zero para comparar diretamente duas métricas quantitativas associadas a uma mesma categoria nominal. Substitui o gráfico de halteres (*dumbbell plot*) que causava fricção cognitiva, pontos dispersos e textos flutuantes difíceis de inspecionar. O contraste cromático (azul vs. vermelho) torna imediata a percepção da divergência de aceitação entre os dois cenários. |
+| 1 | T1 | Gráfico de barras horizontais | faculty (categórico) e count/percent (quantitativo). Comprimento de barras alinhadas em base comum, o canal mais preciso para comparar quantidades entre categorias; barras ordenadas por frequência e orientação horizontal para acomodar os nomes longos das faculdades sem inclinar o texto. |
+| 2 | T1 | Gráfico de rosca (donut) | study_level (categórico) e count/percent (quantitativo). Categorias de escolha única que somam 100%, em pequeno número e com forte predominância de uma delas: a rosca comunica a relação parte-todo, e os rótulos com o percentual compensam a menor precisão do ângulo. |
+| 3 | T1 | Gráfico de colunas verticais agrupadas | faculty (eixo x), study_level (matiz) e count/percent dentro de cada faculdade (altura). Posição em escala comum permite comparar os níveis de estudo dentro e entre faculdades; cada coluna mostra n e % no topo, inclusive para categorias pequenas. |
+| 4 | T2 | Gráfico de colunas verticais ordenadas (1 a 5) | confidence (ordinal) e count/percent (quantitativo). As colunas seguem a ordem natural da escala no eixo x e a altura codifica a frequência; evita-se calcular média de uma escala ordinal ou desenhar curvas contínuas entre valores discretos. |
+| 5 | T3 | Gráfico de barras horizontais | awareness (categórico multirresposta) e count/percent (quantitativo). Como um estudante pode marcar várias ferramentas, a soma passa de 100% e gráficos parte-todo seriam incorretos; barras independentes em base comum permitem o ranking. |
+| 6 | T4 | Gráfico de barras horizontais | purposes (categórico multirresposta) e count/percent (quantitativo). Mesma justificativa do ID 5; as categorias “Não utilizou nem considerou” e “Prefere não informar” são mantidas para não confundir recusa com ausência de uso. |
+| 7 | T5 | Gráfico de dispersão com bolhas | % que conhece a ferramenta (eixo x), % com finalidade acadêmica entre os que a conhecem (eixo y), número de usuários acadêmicos (área da bolha) e ferramenta (rótulo). As duas posições planares cruzam alcance e conversão acadêmica; a área é canal secundário para o volume absoluto. |
+| 8 | T3 | Polígono de frequência (linha com marcadores e área) | tool_count (ordinal) e count/percent (quantitativo). Pontos em posição comum ligados por linha e área até a base zero evidenciam a forma da distribuição do número de ferramentas conhecidas. |
+| 9 | T5 | Mapa de calor 2 × 5 | confidence (eixo x), seleção da finalidade acadêmica — selecionou/não selecionou (eixo y) — e percentual dentro de cada nível de confiança (luminância + texto na célula). A normalização por coluna torna comparáveis níveis com tamanhos muito diferentes (43 a 1.059 estudantes). |
+| 10 | T6 | Barras empilhadas 100% com paleta divergente | grammar_attitude e essay_attitude (ordinais) e percent. Os dois cenários na mesma régua de 0 a 100%; azuis para posições favoráveis, cinza para neutro, vermelhos para contrárias e cinza claro hachurado para “Outro”, que não pertence à escala ordinal. |
+| 11 | T6 | Mapa de calor 6 × 6 | grammar_attitude (eixo y), essay_attitude (eixo x) e count/percent sobre o total (luminância + texto). Mostra a distribuição conjunta das duas respostas de cada estudante, que as barras do ID 10 (marginais) não revelam. |
+| 12 | T7 | Gráfico de barras horizontais | policy (categórico) e count/percent (quantitativo). Barras em base comum ordenadas por frequência; orientação horizontal para os nomes das políticas. |
+| 13 | T7 | Gráfico de barras horizontais agrupadas | policy (eixo y), % favorável ao apoio gramatical (barra azul) e % favorável à redação integral (barra vermelha) dentro de cada política. Duas medidas por categoria comparadas lado a lado em base comum, com o valor impresso na ponta de cada barra. |
 
 ## 4.2. Gráficos produzidos
+A seguir são apresentados os gráficos listados na Tabela 3, na ordem dos IDs, com os insights extraídos de cada um.
 
-### ID 1 — Faculdade (`profile_faculty`)
-![ID 1 — Faculdade (`profile_faculty`)](../exports/profile_faculty.png)
-- **Insights e informações extraídas:** A amostra ($n = 2.555$) tem maior participação de estudantes de *Humanidades e Ciências Sociais* ($1.033$; $40,4\%$), seguida por *Saúde e Ciências da Vida* ($759$; $29,7\%$) e *Ciências e Engenharia* ($680$; $26,6\%$). Apenas $83$ respondentes ($3,2\%$) não souberam identificar sua faculdade. Há representação substancial das três grandes áreas acadêmicas da universidade, porém com predominância da área de Humanidades, o que deve ser considerado na leitura dos resultados globais.
+**Figura 1. Faculdade (ID 1)**
 
-### ID 2 — Nível de estudo (`profile_level`)
-![ID 2 — Nível de estudo (`profile_level`)](../exports/profile_level.png)
-- **Insights e informações extraídas:** Quase sete em cada dez respondentes são estudantes de *Graduação* ($1.782$; $69,7\%$), seguidos pela *Pós-graduação (disciplinas / Taught)* com $579$ ($22,7\%$) e *Pós-graduação (pesquisa / Research)* com $167$ ($6,5\%$). Estudantes de *Preparatório (Foundation)* ($17$; $0,7\%$) e *Não identificado* ($10$; $0,4\%$) somam menos de $30$ indivíduos cada, configurando grupos residuais.
+![Faculdade (ID 1)](../exports/profile_faculty.png)
 
-### ID 3 — Composição demográfica: faculdade × nível de estudo (`profile_cross`)
-![ID 3 — Composição demográfica: faculdade × nível de estudo (`profile_cross`)](../exports/profile_cross.png)
-- **Insights e informações extraídas:** O gráfico de colunas agrupadas evidencia a distribuição dos níveis de estudo dentro de cada faculdade com clareza numérica direta (exibindo a contagem absoluta $n$ e o percentual no topo de cada coluna):
-- A *Graduação* é predominante e uniforme em *Humanidades e Ciências Sociais* ($n = 746$; $72,2\%$) e *Saúde e Ciências da Vida* ($n = 548$; $72,2\%$), registrando menor proporção em *Ciências e Engenharia* ($n = 446$; $65,6\%$).
-- Em contrapartida, a *Pós-graduação (disciplinas)* atinge sua maior concentração relativa em *Ciências e Engenharia* ($n = 182$; $26,8\%$), comparada a $20,9\%$ em *Humanidades* ($n = 216$) e $19,6\%$ em *Saúde* ($n = 149$).
-- A *Pós-graduação (pesquisa)* mantém-se equilibrada entre $6\%$ e $7\%$ nas três áreas ($n = 68$ em Humanidades, $n = 51$ em Saúde e $n = 48$ em Engenharia).
-- Categorias reduzidas como *Preparatório* ($n = 3$ a $11$) e *Não identificado* ($n = 0$ a $4$) são identificadas com precisão sem qualquer sobreposição de texto, corrigindo a deficiência do treemap anterior.
+A amostra tem maior participação de Humanidades e Ciências Sociais (1.033; 40,4%), seguida por Saúde e Ciências da Vida (759; 29,7%) e Ciências e Engenharia (680; 26,6%); 83 respondentes (3,2%) não identificaram a faculdade. As três áreas estão bem representadas, mas o peso maior de Humanidades deve ser considerado ao ler os resultados agregados.
 
-### ID 4 — Confiança na escrita acadêmica · 1–5 (`v2`)
-![ID 4 — Confiança na escrita acadêmica · 1–5 (`v2`)](../exports/v2.png)
-- **Insights e informações extraídas:** A distribuição ordinal de confiança na escrita é fortemente concentrada nos níveis intermediário e alto: o nível $4$ é o modal ($1.059$; $41,4\%$), seguido pelo nível $3$ ($952$; $37,3\%$). Juntos, os níveis $3$ e $4$ reúnem $78,7\%$ dos estudantes. Os extremos são minoritários: apenas $1,7\%$ ($43$) declararam confiança mínima ($1$) e $8,9\%$ ($228$) nível $2$, enquanto $10,7\%$ ($273$) declararam confiança máxima ($5$).
+**Figura 2. Nível de estudo (ID 2)**
 
-### ID 5 — Ferramentas conhecidas (`v1`)
-![ID 5 — Ferramentas conhecidas (`v1`)](../exports/v1.png)
-- **Insights e informações extraídas:** No momento da coleta (março–abril de 2023), o corretor e assistente de escrita *Grammarly* era a ferramenta mais conhecida ($2.260$; $88,5\%$), superando o *ChatGPT* ($1.761$; $68,9\%$). Em um segundo patamar aparece o parafraseador *QuillBot* ($693$; $27,1\%$) e o gerador de imagens *DALI-E* ($301$; $11,8\%$). Ferramentas como *ChatSonic* ($2,5\%$) e *Jasper Chat* ($2,0\%$) eram residuais, e apenas $7,0\%$ ($178$) afirmaram não conhecer nenhuma das opções listadas.
+![Nível de estudo (ID 2)](../exports/profile_level.png)
 
-### ID 6 — Finalidades de utilização ou consideração do uso (`v3`)
-![ID 6 — Finalidades de utilização ou consideração do uso (`v3`)](../exports/v3.png)
-- **Insights e informações extraídas:** A finalidade *Acadêmica* (ex.: checar gramática, formatar referências) lidera com metade da amostra ($1.302$; $51,0\%$), seguida pelo não uso/não consideração (*Não utilizou nem considerou*: $898$; $35,1\%$). O uso *Pessoal* foi marcado por $763$ estudantes ($29,9\%$) e o *Profissional* por $444$ ($17,4\%$). As categorias *Outro* ($1,7\%$) e *Prefere não informar* ($1,5\%$) têm baixa incidência, mas sua preservação explícita evita confundir recusa de resposta com ausência de uso.
+A amostra é predominantemente de graduação (1.782; 69,7%), seguida por pós-graduação por disciplinas (579; 22,7%) e por pesquisa (167; 6,5%). Preparatório (17; 0,7%) e não identificado (10; 0,4%) são residuais. Os resultados refletem, portanto, sobretudo a visão de estudantes de graduação.
 
-### ID 7 — Conhecimento da ferramenta × conversão para finalidade acadêmica (`v9`)
-![ID 7 — Conhecimento da ferramenta × conversão para finalidade acadêmica (`v9`)](../exports/v9.png)
-- **Insights e informações extraídas:** Embora *Grammarly* ($88,5\%$ de conhecimento) e *ChatGPT* ($68,9\%$ de conhecimento) dominem em volume absoluto de usuários acadêmicos (bolhas maiores, com $1.251$ e $920$ estudantes respectivamente), ferramentas especializadas de nicho apresentam taxas de conversão proporcional para finalidade acadêmica ainda mais altas entre quem as conhece: $65,2\%$ dos estudantes que conhecem o *QuillBot* ($452 / 693$) selecionaram finalidade acadêmica, contra $55,4\%$ no *Grammarly* e $52,2\%$ no *ChatGPT*.
+**Figura 3. Composição demográfica: faculdade × nível de estudo (ID 3)**
 
-### ID 8 — Repertório: número de ferramentas conhecidas por estudante (`v10`)
-![ID 8 — Repertório: número de ferramentas conhecidas por estudante (`v10`)](../exports/v10.png)
-- **Insights e informações extraídas:** A distribuição do repertório individual de ferramentas é simétrica e unimodal em torno de **2 ferramentas** ($1.017$ estudantes; $39,8\%$). Quase dois terços da amostra conhecem entre 1 e 2 ferramentas ($22,9\% + 39,8\% = 62,7\%$), enquanto $24,3\%$ ($622$) conhecem 3 ferramentas e apenas $6,1\%$ ($156$) conhecem 4 ou mais ferramentas. Isso mostra que, no início de 2023, o conhecimento discente estava concentrado no par *Grammarly + ChatGPT*, e não em uma adoção ampla de múltiplos sistemas de IA.
+![Composição demográfica: faculdade × nível de estudo (ID 3)](../exports/profile_cross.png)
 
-### ID 9 — Confiança na escrita × seleção da finalidade acadêmica (`v5`)
-![ID 9 — Confiança na escrita × seleção da finalidade acadêmica (`v5`)](../exports/v5.png)
-- **Insights e informações extraídas:** A análise condicional por coluna de confiança revela uma relação não linear interessante: a maior proporção de seleção da finalidade acadêmica ocorre entre estudantes com confiança baixa-intermediária — **nível 2** ($57,5\%$; $131/228$) e **nível 3** ($53,9\%$; $513/952$). À medida que a confiança na própria escrita sobe para o nível 4 ($48,7\%$) e nível 5 ($45,8\%$), cai a proporção dos que recorrem (ou consideram recorrer) a ferramentas assistivas para fins acadêmicos. Já no nível 1 ($n = 43$), a adesão é a menor ($39,5\%$), indicando maior afastamento geral das ferramentas nesse subgrupo reduzido.
+A graduação predomina em todas as faculdades: 72,2% em Humanidades (746) e em Saúde (548) e 65,6% em Ciências e Engenharia (446). A pós-graduação por disciplinas tem maior peso relativo em Ciências e Engenharia (182; 26,8%) do que em Humanidades (216; 20,9%) e Saúde (149; 19,6%). A pós-graduação por pesquisa fica entre 6% e 7% nas três faculdades (62, 53 e 47 estudantes). Entre os que não identificaram a faculdade (83), a proporção de pós-graduação por disciplinas é maior (32; 38,6%).
 
-### ID 10 — Aceitação: apoio gramatical × redação integral (`v4`)
-![ID 10 — Aceitação: apoio gramatical × redação integral (`v4`)](../exports/v4.png)
-- **Insights e informações extraídas:** Existe uma inversão clara de julgamento moral conforme a natureza do uso:
-- No **apoio gramatical**, a maioria é favorável ou parcialmente favorável ($695 + 671 = 1.366$; $53,5\%$ do total de $2.555$, ou $54,2\%$ excluindo os $33$ casos de *Outro*), enquanto $26,2\%$ são neutros e apenas $19,0\%$ são contrários/parcialmente contrários.
-- Na **redação integral de ensaios por IA**, $70,5\%$ ($1.240 + 560 = 1.800$) posicionam-se como contrários ou parcialmente contrários (sendo $48,5\%$ fortemente contrários), e apenas $13,8\%$ ($352$) aceitam a prática. Os estudantes diferenciam nitidamente assistência de revisão e terceirização de autoria.
+**Figura 4. Confiança na escrita acadêmica · 1–5 (ID 4)**
 
-### ID 11 — Matriz de transição ética: apoio gramatical × redação integral (`v7`)
-![ID 11 — Matriz de transição ética: apoio gramatical × redação integral (`v7`)](../exports/v7.png)
-- **Insights e informações extraídas:** Ao cruzar as duas respostas no nível do indivíduo, percebe-se que o perfil ético mais frequente de toda a universidade é o estudante **Parcialmente favorável ao apoio gramatical e Contrário à redação integral** ($329$ estudantes; $12,9\%$ do total), seguido por **Neutro na gramática e Contrário na redação integral** ($294$; $11,5\%$) e **Favorável na gramática e Contrário na redação integral** ($197$; $7,7\%$). Somando os quadrantes, $40,9\%$ de toda a amostra apoiam ou são neutros ao auxílio gramatical mas rejeitam terminantemente a redação integral, comprovando que a oposição à geração de ensaios não decorre de tecnofobia geral, mas de um critério específico de autoria intelectual.
+![Confiança na escrita acadêmica · 1–5 (ID 4)](../exports/v2.png)
 
-### ID 12 — Preferências de políticas institucionais (`v6`)
-![ID 12 — Preferências de políticas institucionais (`v6`)](../exports/v6.png)
-- **Insights e informações extraídas:** Há forte demanda por regulamentação clara em vez de extremos: $41,1\%$ ($1.049$) preferem uma **política única da universidade**, $26,0\%$ ($665$) defendem **políticas definidas por faculdade/departamento** e $16,9\%$ ($433$) preferem a **decisão de cada professor por avaliação**. Somadas, as três opções de regulação institucional calibrada representam **$84,0\%$** dos respondentes, enquanto a **liberdade irrestrita de uso** ($246$; $9,6\%$) e o **banimento completo** ($116$; $4,5\%$) são amplamente minoritários.
+A confiança concentra-se nos níveis intermediário e alto: o nível 4 é a moda (1.059; 41,4%), seguido do nível 3 (952; 37,3%), que juntos somam 78,7% da amostra. Os extremos são minoritários: nível 1 com 43 estudantes (1,7%), nível 2 com 228 (8,9%) e nível 5 com 273 (10,7%).
 
-### ID 13 — Preferência de política × aceitação de uso (`v8`)
-![ID 13 — Preferência de política × aceitação de uso (`v8`)](../exports/v8.png)
-- **Insights e informações extraídas:** O gráfico de barras agrupadas sólidas coloca lado a lado a taxa de aceitação do apoio gramatical (barra azul-marinho) e da redação integral (barra vermelha carmim) para cada modelo de política institucional:
-- Em todas as políticas institucionais, a barra de apoio gramatical supera com folga a barra de redação integral, evidenciando que os estudantes enxergam uma fronteira ética categórica entre suporte instrumental e substituição de autoria.
-- Entre os defensores do **Banimento completo** ($n = 116$), ambas as barras são residuais: apenas $0,9\%$ aceitam redação integral e $8,6\%$ aceitam apoio gramatical.
-- Nas três opções de regulação intermediária (**Política única da universidade**, **Políticas por faculdade** e **Decisão de cada professor**), que reúnem $84,0\%$ da comunidade discente, o apoio gramatical oscila entre $49,9\%$ e $61,4\%$, enquanto a aceitação da redação integral fica contida em patamares reduzidos ($8,0\%\text{–}17,8\%$).
-- No grupo que defende **Liberdade de uso** ($n = 246$), a aceitação da redação integral salta para expressivos $47,2\%$ (e o apoio gramatical para $75,2\%$), confirmando que a preferência por ausência de regulação decorre de uma tolerância ética muito maior à geração automatizada de textos.
+**Figura 5. Ferramentas conhecidas (ID 5)**
+
+![Ferramentas conhecidas (ID 5)](../exports/v1.png)
+
+Em março–abril de 2023, o Grammarly era a ferramenta mais conhecida (2.260; 88,5%), à frente do ChatGPT (1.761; 68,9%). Em seguida aparecem QuillBot (693; 27,1%) e DALI-E (301; 11,8%); ChatSonic (2,5%), Jasper Chat (2,0%) e Outro (1,0%) são residuais. Apenas 178 estudantes (7,0%) não conheciam nenhuma das opções.
+
+**Figura 6. Finalidades de utilização ou consideração do uso (ID 6)**
+
+![Finalidades de utilização ou consideração do uso (ID 6)](../exports/v3.png)
+
+A finalidade acadêmica lidera (1.302; 51,0%), mas uma parcela expressiva não utilizou nem considerou utilizar as ferramentas (898; 35,1%). O uso pessoal foi marcado por 763 estudantes (29,9%) e o profissional por 444 (17,4%); Outro (1,7%) e Prefere não informar (1,5%) têm baixa incidência.
+
+**Figura 7. Conhecimento da ferramenta × conversão para finalidade acadêmica (ID 7)**
+
+![Conhecimento da ferramenta × conversão para finalidade acadêmica (ID 7)](../exports/v9.png)
+
+Grammarly e ChatGPT dominam em alcance e em número absoluto de estudantes com finalidade acadêmica (1.251 e 920, as maiores bolhas), mas convertem cerca de metade de quem as conhece (55,4% e 52,2%). Entre as ferramentas conhecidas por mais de 10% da amostra, o QuillBot tem a maior conversão (452 de 693; 65,2%) e o DALI-E a menor (147 de 301; 48,8%). Jasper Chat (63,5%) e Outro (72,0%) têm taxas altas, porém com grupos muito pequenos (52 e 25 estudantes).
+
+**Figura 8. Repertório: número de ferramentas conhecidas por estudante (ID 8)**
+
+![Repertório: número de ferramentas conhecidas por estudante (ID 8)](../exports/v10.png)
+
+A distribuição é unimodal, com pico em 2 ferramentas (1.017; 39,8%). Conhecem 1 ferramenta 586 estudantes (22,9%) e 3 ferramentas 622 (24,3%); nos extremos, 174 (6,8%) não conheciam nenhuma e 156 (6,1%) conheciam 4 ou mais. O conhecimento estava, portanto, concentrado em poucas ferramentas.
+
+**Figura 9. Confiança na escrita × seleção da finalidade acadêmica (ID 9)**
+
+![Confiança na escrita × seleção da finalidade acadêmica (ID 9)](../exports/v5.png)
+
+A seleção da finalidade acadêmica é maior nos níveis 2 (131 de 228; 57,5%) e 3 (513 de 952; 53,9%) e diminui à medida que a confiança aumenta: 48,7% no nível 4 e 45,8% no nível 5. O nível 1 tem a menor proporção (17 de 43; 39,5%), mas é um grupo pequeno. Trata-se de associação descritiva, sem implicar causalidade.
+
+**Figura 10. Aceitação: apoio gramatical × redação integral (ID 10)**
+
+![Aceitação: apoio gramatical × redação integral (ID 10)](../exports/v4.png)
+
+Há uma inversão clara conforme o tipo de uso. No apoio gramatical, 53,5% são favoráveis ou parcialmente favoráveis (1.366), 26,2% neutros e 19,0% contrários ou parcialmente contrários. Na redação integral, 70,5% são contrários ou parcialmente contrários (1.800), sendo 48,5% totalmente contrários, e apenas 13,8% (352) são favoráveis. Os estudantes distinguem nitidamente revisão de texto de terceirização da autoria.
+
+**Figura 11. Matriz de transição ética: apoio gramatical × redação integral (ID 11)**
+
+![Matriz de transição ética: apoio gramatical × redação integral (ID 11)](../exports/v7.png)
+
+A combinação mais frequente é “parcialmente favorável ao apoio gramatical e contrário à redação integral” (329; 12,9%), seguida de “neutro × contrário” (294; 11,5%), “parcialmente contrário × contrário” (224; 8,8%) e “favorável × contrário” (197; 7,7%). No total, 866 estudantes (33,9%) são favoráveis ao apoio gramatical e contrários à redação integral, enquanto apenas 132 (5,2%) são favoráveis aos dois usos. A rejeição à redação integral não decorre de rejeição à tecnologia em geral.
+
+**Figura 12. Preferências de políticas institucionais (ID 12)**
+
+![Preferências de políticas institucionais (ID 12)](../exports/v6.png)
+
+Os estudantes preferem regras claras a extremos: política única da universidade (1.049; 41,1%), políticas por faculdade (665; 26,0%) e decisão de cada professor (433; 16,9%) somam 84,0%. Liberdade de uso (246; 9,6%) e banimento completo (116; 4,5%) são minoritários; Outro reúne 1,8%.
+
+**Figura 13. Preferência de política × aceitação de uso (ID 13)**
+
+![Preferência de política × aceitação de uso (ID 13)](../exports/v8.png)
+
+Em todos os grupos, a aceitação do apoio gramatical supera a da redação integral. Quem defende banimento completo (116) praticamente não aceita nenhum dos usos (8,6% e 0,9%). Nos três grupos de regulação (política única, por faculdade e por professor), o apoio gramatical varia de 49,9% a 61,4%, enquanto a redação integral fica entre 8,0% e 17,8%. Já no grupo que defende liberdade de uso (246), a aceitação da redação integral sobe para 47,2% (e a do apoio gramatical para 75,2%), mostrando coerência entre a política preferida e a tolerância ao uso.
