@@ -23,42 +23,91 @@ def acceptance(frame, mode="percent", group=None):
         for group_label, subset in grouped:
             for field, scenario in (("grammar_attitude", "Apoio gramatical"), ("essay_attitude", "Redação integral")):
                 count = int(subset[field].eq(category).sum())
-                counts.append(count); percents.append(100*count/len(subset)); totals.append(len(subset))
+                counts.append(count)
+                percents.append(100 * count / len(subset))
+                totals.append(len(subset))
                 labels.append(f"{group_label}<br>{scenario}" if group else scenario)
-        fig.add_bar(name=label(category), y=labels, x=percents, orientation="h", marker_color=color,
-                    marker_line=dict(color="#0c3064", width=.6),
-                    marker_pattern_shape="/" if category == "Other" else "",
-                    customdata=list(zip(counts, percents, totals)),
-                    hovertemplate=label(category)+"<br>%{y}<br>n=%{customdata[0]} · %{customdata[1]:.1f}%<br>Denominador=%{customdata[2]}"+details+"<extra></extra>")
+        fig.add_bar(
+            name=label(category), y=labels, x=percents, orientation="h", marker_color=color,
+            marker_line=dict(color="#0c3064", width=.6),
+            marker_pattern_shape="/" if category == "Other" else "",
+            customdata=list(zip(counts, percents, totals)),
+            hovertemplate=label(category) + "<br>%{y}<br>n=%{customdata[0]} · %{customdata[1]:.1f}%<br>Denominador=%{customdata[2]}" + details + "<extra></extra>",
+        )
     fig.update_layout(barmode="stack")
-    fig.update_xaxes(range=[0,100], title="% dos respondentes · inclui Outro", ticksuffix="%")
+    fig.update_xaxes(range=[0, 100], title="% dos respondentes · inclui Outro", ticksuffix="%")
     finish(fig, title, horizontal=True)
-    fig.update_layout(height=max(540, len(grouped)*125+320), margin_b=170, legend=dict(y=-.23, traceorder="normal"))
+    fig.update_layout(height=max(540, len(grouped) * 125 + 320), margin_b=170, legend=dict(y=-.23, traceorder="normal"))
     return fig
 
 
-def attitude_matrix(frame, mode="percent"):
+def attitude_matrix(frame, mode="percent", view="total"):
     title = "Matriz de transição ética: apoio gramatical × redação integral"
     if frame.empty:
         return empty(title)
     total = len(frame)
     labels = [label(v) for v in ATTITUDES]
+
+    if view == "sankey":
+        node_labels = [f"Gramática: {lbl}" for lbl in labels] + [f"Redação: {lbl}" for lbl in labels]
+        node_colors = COLORS + COLORS
+        sources, targets, values, link_colors = [], [], [], []
+        alpha_colors = [
+            "rgba(12, 48, 100, 0.35)", "rgba(140, 174, 214, 0.45)", "rgba(203, 213, 225, 0.55)",
+            "rgba(245, 161, 165, 0.45)", "rgba(237, 28, 36, 0.35)", "rgba(226, 232, 240, 0.55)",
+        ]
+        for i, g_att in enumerate(ATTITUDES):
+            for j, e_att in enumerate(ATTITUDES):
+                count = int((frame.grammar_attitude.eq(g_att) & frame.essay_attitude.eq(e_att)).sum())
+                if count > 0:
+                    sources.append(i)
+                    targets.append(len(ATTITUDES) + j)
+                    values.append(count)
+                    link_colors.append(alpha_colors[i])
+        fig = go.Figure(go.Sankey(
+            arrangement="snap",
+            node=dict(pad=14, thickness=18, line=dict(color="#0c3064", width=0.5), label=node_labels, color=node_colors),
+            link=dict(
+                source=sources, target=targets, value=values, color=link_colors,
+                hovertemplate="%{source.label} → %{target.label}<br>n=%{value}<extra></extra>",
+            ),
+        ))
+        fig = finish(fig, title)
+        fig.update_layout(height=520, margin=dict(l=16, r=16, t=40, b=24))
+        return fig
+
+    row_totals = [int(frame.grammar_attitude.eq(g).sum()) for g in ATTITUDES]
+    col_totals = [int(frame.essay_attitude.eq(e).sum()) for e in ATTITUDES]
+
     values, custom = [], []
-    for g_att in ATTITUDES:
+    for i, g_att in enumerate(ATTITUDES):
         row_val, row_custom = [], []
-        for e_att in ATTITUDES:
+        for j, e_att in enumerate(ATTITUDES):
             count = int((frame.grammar_attitude.eq(g_att) & frame.essay_attitude.eq(e_att)).sum())
-            pct = 100 * count / total
+            if view == "row":
+                denom = row_totals[i]
+            elif view == "col":
+                denom = col_totals[j]
+            else:
+                denom = total
+            pct = (100 * count / denom) if denom else 0.0
             row_val.append(pct if mode == "percent" else count)
-            row_custom.append([count, pct, total])
+            row_custom.append([count, pct, denom])
         values.append(row_val)
         custom.append(row_custom)
+
+    cb_titles = {
+        "total": "% do total",
+        "row": "% da linha (gramática)",
+        "col": "% da coluna (redação)",
+    }
     fig = go.Figure(go.Heatmap(
         x=labels, y=labels, z=values, customdata=custom,
         colorscale=[[0, "#ffffff"], [0.4, "#8caed6"], [1, "#0c3064"]],
         zmin=0,
+        zmax=100 if (mode == "percent" and view in ("row", "col")) else None,
         texttemplate="%{z:.1f}%" if mode == "percent" else "%{z}",
-        colorbar=dict(title="% do total" if mode == "percent" else "n"),
+        colorbar=dict(title=cb_titles.get(view, "% do total") if mode == "percent" else "n"),
         hovertemplate="Apoio gramatical: %{y}<br>Redação integral: %{x}<br>n=%{customdata[0]} · %{customdata[1]:.1f}%<br>Denominador=%{customdata[2]}<extra></extra>",
     ))
     fig.update_xaxes(title="Redação integral com IA", type="category")

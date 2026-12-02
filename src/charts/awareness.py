@@ -1,6 +1,6 @@
 import plotly.graph_objects as go
-from src.charts.common import bars, empty, finish
-from src.datasets.schema import TOOLS, PURPOSES, ACADEMIC
+from src.charts.common import PALETTE, bars, empty, finish, groups
+from src.datasets.schema import TOOLS, PURPOSES, ACADEMIC, label
 
 
 def awareness(frame, mode="percent", group=None):
@@ -11,37 +11,69 @@ def purposes(frame, mode="percent", group=None):
     return bars(frame, "purposes", PURPOSES, "Para quais finalidades utilizaram ou consideraram utilizar?", mode, group, multi=True)
 
 
-def confidence_academic(frame, mode="percent"):
-    title = "Confiança na escrita × seleção da finalidade acadêmica"
+def confidence_academic(frame, mode="percent", target_purpose=ACADEMIC):
+    if target_purpose == "all":
+        title = "Confiança na escrita × todas as finalidades de uso"
+    else:
+        title = f"Confiança na escrita × finalidade: {label(target_purpose)}"
     if frame.empty:
         return empty(title)
+
+    if target_purpose == "all":
+        y_labels = [label(p) for p in PURPOSES]
+        values, custom = [], []
+        for p in PURPOSES:
+            row_val, row_custom = [], []
+            for score in range(1, 6):
+                subset = frame[frame.confidence.eq(score)]
+                n = len(subset)
+                count = int(subset.purposes.map(lambda v: p in v).sum())
+                pct = 100 * count / n if n else None
+                row_val.append((pct if mode == "percent" else count) if n else None)
+                row_custom.append([count, pct, n])
+            values.append(row_val)
+            custom.append(row_custom)
+        fig = go.Figure(go.Heatmap(
+            x=[str(x) for x in range(1, 6)], y=y_labels, z=values, customdata=custom,
+            colorscale=[[0, "#ffffff"], [0.5, "#8caed6"], [1, "#0c3064"]],
+            zmin=0, zmax=100 if mode == "percent" else None,
+            texttemplate="%{z:.1f}%" if mode == "percent" else "%{z}",
+            hoverongaps=False,
+            colorbar=dict(title="% por nível" if mode == "percent" else "n"),
+            hovertemplate="Confiança %{x} · %{y}<br>n=%{customdata[0]} · %{customdata[1]:.1f}%<br>Denominador deste nível=%{customdata[2]}<extra></extra>",
+        ))
+        fig.update_xaxes(title="Confiança na escrita (1 = baixa; 5 = alta)", type="category")
+        fig.update_yaxes(title="Finalidade", autorange="reversed")
+        fig = finish(fig, title)
+        fig.update_layout(height=470)
+        return fig
+
     values, custom = [[], []], [[], []]
     for score in range(1, 6):
         subset = frame[frame.confidence.eq(score)]
         n = len(subset)
-        selected = int(subset.purposes.map(lambda v: ACADEMIC in v).sum())
-        for row, count in enumerate((selected, n-selected)):
-            pct = 100*count/n if n else None
+        selected = int(subset.purposes.map(lambda v: target_purpose in v).sum())
+        for row, count in enumerate((selected, n - selected)):
+            pct = 100 * count / n if n else None
             values[row].append((pct if mode == "percent" else count) if n else None)
             custom[row].append([count, pct, n])
     fig = go.Figure(go.Heatmap(
-        x=[str(x) for x in range(1,6)], y=["Selecionou", "Não selecionou"], z=values, customdata=custom,
+        x=[str(x) for x in range(1, 6)], y=["Selecionou", "Não selecionou"], z=values, customdata=custom,
         colorscale=[[0, "#ffffff"], [.5, "#8caed6"], [1, "#0c3064"]], zmin=0, zmax=100 if mode == "percent" else None,
         texttemplate="%{z:.1f}%" if mode == "percent" else "%{z}", hoverongaps=False,
         colorbar=dict(title="% por nível" if mode == "percent" else "n"),
         hovertemplate="Confiança %{x} · %{y}<br>n=%{customdata[0]} · %{customdata[1]:.1f}%<br>Denominador deste nível=%{customdata[2]}<extra></extra>",
     ))
     fig.update_xaxes(title="Confiança na escrita (1 = baixa; 5 = alta)", type="category")
-    fig.update_yaxes(title="Finalidade acadêmica")
+    fig.update_yaxes(title=f"Finalidade: {label(target_purpose)}")
     return finish(fig, title)
 
 
-def tools_academic(frame, mode="percent"):
-    title = "Conhecimento da ferramenta × conversão para finalidade acadêmica"
+def tools_academic(frame, mode="percent", target_purpose=ACADEMIC):
+    purpose_lbl = label(target_purpose)
+    title = f"Conhecimento da ferramenta × conversão ({purpose_lbl})"
     if frame.empty:
         return empty(title)
-    from src.charts.common import PALETTE
-    from src.datasets.schema import label
     total = len(frame)
     rows = []
     for tool in TOOLS:
@@ -51,47 +83,89 @@ def tools_academic(frame, mode="percent"):
         n_known = len(subset)
         if not n_known:
             continue
-        n_acad = int(subset.purposes.map(lambda v: ACADEMIC in v).sum())
+        n_target = int(subset.purposes.map(lambda v: target_purpose in v).sum())
         rows.append({
             "tool": label(tool),
             "known_n": n_known,
             "known_pct": 100 * n_known / total,
-            "acad_n": n_acad,
-            "acad_pct": 100 * n_acad / n_known,
+            "target_n": n_target,
+            "target_pct": 100 * n_target / n_known,
             "total": total,
         })
     if not rows:
         return empty(title)
+
     x_vals = [r["known_pct"] if mode == "percent" else r["known_n"] for r in rows]
-    y_vals = [r["acad_pct"] if mode == "percent" else r["acad_n"] for r in rows]
-    max_acad = max(r["acad_n"] for r in rows) or 1
-    sizes = [max(16, 46 * (r["acad_n"] / max_acad) ** 0.5) for r in rows]
+    y_vals = [r["target_pct"] if mode == "percent" else r["target_n"] for r in rows]
+    max_target = max(r["target_n"] for r in rows) or 1
+    sizes = [max(16, 46 * (r["target_n"] / max_target) ** 0.5) for r in rows]
+
     fig = go.Figure(go.Scatter(
-        x=x_vals, y=y_vals,
-        mode="markers+text",
+        x=x_vals,
+        y=y_vals,
+        mode="markers",
         text=[r["tool"] for r in rows],
-        textposition="top center",
         marker=dict(
             size=sizes,
             color=PALETTE[0],
             opacity=0.82,
             line=dict(color=PALETTE[1], width=2),
         ),
-        customdata=[[r["known_n"], r["known_pct"], r["acad_n"], r["acad_pct"], r["total"]] for r in rows],
+        customdata=[[r["known_n"], r["known_pct"], r["target_n"], r["target_pct"], r["total"]] for r in rows],
         hovertemplate=(
             "<b>%{text}</b><br>"
             "Conhecem a ferramenta: n=%{customdata[0]} (%{customdata[1]:.1f}% do total=%{customdata[4]})<br>"
-            "Selecionaram finalidade acadêmica: n=%{customdata[2]} (%{customdata[3]:.1f}% dos que conhecem)<extra></extra>"
+            f"Finalidade {purpose_lbl}: n=%{{customdata[2]}} (%{{customdata[3]:.1f}}% dos que conhecem)<extra></extra>"
         ),
     ))
+
+    # Posicionamento sem sobreposição para rótulos de bolhas próximas
+    x_span = (max(x_vals) - min(x_vals)) or 1
+    y_span = (max(y_vals) - min(y_vals)) or 1
+    indexed = sorted(range(len(rows)), key=lambda i: (x_vals[i], y_vals[i]))
+    placed = []
+    offsets = [(0, -26), (52, -26), (56, 0), (52, 26), (0, 28), (-52, -26)]
+    for i in indexed:
+        xi, yi = x_vals[i], y_vals[i]
+        is_crowded = any(
+            abs(xi - x_vals[j]) / x_span < 0.09 and abs(yi - y_vals[j]) / y_span < 0.25
+            for j in placed
+        )
+        if not is_crowded:
+            ax, ay = 0, -max(24, int(sizes[i] / 2) + 12)
+            showarrow = False
+        else:
+            cluster_idx = sum(
+                1 for j in placed
+                if abs(xi - x_vals[j]) / x_span < 0.09 and abs(yi - y_vals[j]) / y_span < 0.25
+            )
+            ax, ay = offsets[min(cluster_idx, len(offsets) - 1)]
+            showarrow = True
+        fig.add_annotation(
+            x=xi,
+            y=yi,
+            text=rows[i]["tool"],
+            showarrow=showarrow,
+            arrowhead=0,
+            arrowcolor="#94a3b8",
+            arrowwidth=1,
+            ax=ax,
+            ay=ay,
+            xanchor="left" if ax > 0 else ("right" if ax < 0 else "center"),
+            font=dict(size=12, color="#0c3064"),
+            bgcolor="rgba(255,255,255,0.82)",
+        )
+        placed.append(i)
+
+    max_y = max(y_vals + [1])
     if mode == "percent":
-        fig.update_xaxes(title="Conhecimento da ferramenta (% do recorte)", ticksuffix="%", range=[-5, 105])
-        fig.update_yaxes(title="Finalidade acadêmica (% dos que conhecem)", ticksuffix="%", range=[0, 105])
+        y_top = min(108, max(50, max_y * 1.35))
+        fig.update_xaxes(title="Conhecimento da ferramenta (% do recorte)", ticksuffix="%", range=[-6, 105])
+        fig.update_yaxes(title="Conversão (% dos que conhecem)", ticksuffix="%", range=[-5, y_top])
     else:
         max_x = max(x_vals + [1])
-        max_y = max(y_vals + [1])
         fig.update_xaxes(title="Estudantes que conhecem a ferramenta (n)", range=[-max_x * 0.08, max_x * 1.15])
-        fig.update_yaxes(title="Estudantes com finalidade acadêmica (n)", range=[0, max_y * 1.2])
+        fig.update_yaxes(title="Estudantes na finalidade (n)", range=[-max_y * 0.08, max_y * 1.3])
     return finish(fig, title)
 
 
@@ -99,7 +173,6 @@ def repertoire(frame, mode="percent", group=None):
     title = "Repertório: número de ferramentas conhecidas por estudante"
     if frame.empty:
         return empty(title)
-    from src.charts.common import PALETTE, groups
     copy = frame.copy()
     copy["tool_count"] = copy.awareness.map(
         lambda v: "4+" if sum(1 for x in v if x != "None of the above") >= 4 else str(sum(1 for x in v if x != "None of the above"))

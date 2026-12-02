@@ -42,10 +42,36 @@ def study_level(frame, mode="percent", group=None):
     return fig
 
 
-def faculty_study_level(frame, mode="percent", *args, **kwargs):
+def faculty_study_level(frame, mode="percent", view="bar", *args, **kwargs):
     title = "Composição demográfica: faculdade × nível de estudo"
     if frame.empty:
         return empty(title)
+    if view in ("sunburst", "treemap"):
+        grouped = (
+            frame.groupby(["faculty", "study_level"], sort=False)
+            .size()
+            .reset_index(name="count")
+        )
+        total = len(frame)
+        grouped["faculty_label"] = grouped["faculty"].map(label)
+        grouped["level_label"] = grouped["study_level"].map(label)
+        grouped["percent"] = 100 * grouped["count"] / total
+        builder = px.sunburst if view == "sunburst" else px.treemap
+        fig = builder(
+            grouped,
+            path=["faculty_label", "level_label"],
+            values="count",
+            color="faculty_label",
+            color_discrete_sequence=["#0c3064", "#2b5c8f", "#4d79b1", "#a80e18", "#718096"],
+        )
+        fig.update_traces(
+            textinfo="label+percent parent" if mode == "percent" else "label+value",
+            hovertemplate="<b>%{label}</b><br>n=%{value}<br>% do total: %{percentRoot:.1%}<br>% do grupo pai: %{percentParent:.1%}<extra></extra>",
+        )
+        finish(fig, title)
+        fig.update_layout(height=520, margin=dict(l=16, r=16, t=40, b=16), showlegend=False)
+        return fig
+
     fac_order = [
         "Humanities and Social Sciences",
         "Health and Life Sciences",
