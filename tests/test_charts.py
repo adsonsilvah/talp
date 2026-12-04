@@ -4,29 +4,12 @@ from src.charts.awareness import awareness, purposes, confidence_academic, tools
 from src.charts.profile import confidence, faculty, study_level, faculty_study_level
 from src.charts.academic_integrity import acceptance, attitude_matrix
 from src.charts.policies import policies, policy_integrity
-from src.charts.interactive import (
-    tool_cooccurrence,
-    purpose_overlap,
-    multidimensional_flow,
-    confidence_ethics,
-    confidence_repertoire,
-    confidence_policy,
-    repertoire_ethics,
-    repertoire_purposes,
-    purposes_ethics,
-    purposes_policy,
-    demographics_confidence,
-)
 from src.datasets.schema import ATTITUDES, label
 
 CHARTS = [
     awareness, purposes, confidence_academic, tools_academic, repertoire,
     confidence, faculty, study_level, faculty_study_level,
     acceptance, attitude_matrix, policies, policy_integrity,
-    tool_cooccurrence, purpose_overlap, multidimensional_flow,
-    confidence_ethics, confidence_repertoire, confidence_policy,
-    repertoire_ethics, repertoire_purposes, purposes_ethics,
-    purposes_policy, demographics_confidence,
 ]
 
 
@@ -84,6 +67,3 @@ def test_interactive_modes(frame):
     assert attitude_matrix(frame, view='col').data[0].type == 'heatmap'
     assert attitude_matrix(frame, view='sankey').data[0].type == 'sankey'
     assert policy_integrity(frame, polarity='unsupportive', view='dumbbell').data
-    assert purpose_overlap(frame, view='combinations').data[0].type == 'bar'
-    assert multidimensional_flow(frame, trajectory='confidence_ethics').data[0].type == 'sankey'
-    assert demographics_confidence(frame, dimension='study_level').data[0].type == 'heatmap'

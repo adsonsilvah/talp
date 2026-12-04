@@ -27,7 +27,7 @@ def test_static_tab():
     sections = result.children[1:]
     assert len(sections) == 4
     cards = [card for section in sections for card in section.children[1].children]
-    assert len(cards) == 13
+    assert len(cards) == 8
     assert all(card.children[1].config.get('staticPlot') is True for card in cards)
     assert app.toggle_interactive_toolbar('static') == {'display': 'none'}
 
@@ -36,9 +36,9 @@ def test_static_tab():
 def test_interactive_tab(mode, group):
     result = app.render_dashboard('interactive', 'liverpool2023', [], [], [], mode, group)
     sections = result.children[1:]
-    assert len(sections) == 2
+    assert len(sections) == 1
     cards = [card for section in sections for card in section.children[1].children]
-    assert len(cards) == 18
+    assert len(cards) == 5
     assert all(len(card.children) == 2 for card in cards)
     assert all(card.children[1].config.get('staticPlot') is not True for card in cards)
     assert app.toggle_interactive_toolbar('interactive') == {'display': 'block'}
@@ -80,32 +80,11 @@ def test_interactive_chart_callbacks():
     fig_tools = app.update_tools_academic(PURPOSES[0], 'liverpool2023', [], [], [], 'percent')
     assert fig_tools.data
 
-    fig_conf_all = app.update_confidence_academic('all', 'liverpool2023', [], [], [], 'percent')
-    assert len(fig_conf_all.data[0].y) == 6
-
     fig_sankey = app.update_attitude_matrix('sankey', 'liverpool2023', [], [], [], 'percent')
     assert fig_sankey.data[0].type == 'sankey'
 
     fig_dumbbell = app.update_policy_integrity('unsupportive', 'dumbbell', 'liverpool2023', [], [], [], 'percent')
     assert len(fig_dumbbell.data) >= 3
-
-    fig_flow = app.update_multidimensional_flow('ethics_policy', 'liverpool2023', [], [], [], 'percent')
-    assert fig_flow.data[0].type == 'sankey'
-
-    fig_cooc = app.update_tool_cooccurrence('total', 'liverpool2023', [], [], [], 'percent')
-    assert fig_cooc.data[0].type == 'heatmap'
-
-    fig_combos = app.update_purpose_overlap('combinations', 'liverpool2023', [], [], [], 'count')
-    assert fig_combos.data[0].type == 'bar'
-
-    fig_demo = app.update_demo_confidence('study_level', 'liverpool2023', [], [], [], 'percent')
-    assert fig_demo.data[0].type == 'heatmap'
-
-    fig_ce = app.update_confidence_ethics('essay_attitude', 'liverpool2023', [], [], [], 'percent')
-    assert fig_ce.data
-
-    fig_re = app.update_repertoire_ethics('essay_attitude', 'liverpool2023', [], [], [], 'percent')
-    assert fig_re.data
 
 
 def test_kpis_and_reset():

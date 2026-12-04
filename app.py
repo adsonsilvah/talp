@@ -6,7 +6,7 @@ from src.config import ROOT, TITLE
 from src.datasets.registry import available_datasets, get_dataset
 from src.processing.metrics import apply_filters
 from src.components.filters import filters, filter_options, kpi_strip
-from src.charts import profile, awareness, academic_integrity, policies, interactive
+from src.charts import profile, awareness, academic_integrity, policies
 from pages.dashboard import render_static, render_interactive
 
 
@@ -176,17 +176,6 @@ def update_tools_academic(target_purpose, dataset_id, faculties, levels, confide
 
 
 @app.callback(
-    Output("graph-confidence-academic", "figure"),
-    Input("ctrl-confidence-purpose", "value"),
-    *GLOBAL_STATES,
-    prevent_initial_call=True,
-)
-def update_confidence_academic(target_purpose, dataset_id, faculties, levels, confidence, mode):
-    frame = _filtered_frame(dataset_id, faculties, levels, confidence)
-    return _strip_title(awareness.confidence_academic(frame, mode, target_purpose=target_purpose))
-
-
-@app.callback(
     Output("graph-attitude-matrix", "figure"),
     Input("ctrl-attitude-view", "value"),
     *GLOBAL_STATES,
@@ -207,72 +196,6 @@ def update_attitude_matrix(view, dataset_id, faculties, levels, confidence, mode
 def update_policy_integrity(polarity, view, dataset_id, faculties, levels, confidence, mode):
     frame = _filtered_frame(dataset_id, faculties, levels, confidence)
     return _strip_title(policies.policy_integrity(frame, mode, polarity=polarity, view=view))
-
-
-@app.callback(
-    Output("graph-multidimensional-flow", "figure"),
-    Input("ctrl-flow-trajectory", "value"),
-    *GLOBAL_STATES,
-    prevent_initial_call=True,
-)
-def update_multidimensional_flow(trajectory, dataset_id, faculties, levels, confidence, mode):
-    frame = _filtered_frame(dataset_id, faculties, levels, confidence)
-    return _strip_title(interactive.multidimensional_flow(frame, mode, trajectory=trajectory))
-
-
-@app.callback(
-    Output("graph-tool-cooccurrence", "figure"),
-    Input("ctrl-tool-cooc-metric", "value"),
-    *GLOBAL_STATES,
-    prevent_initial_call=True,
-)
-def update_tool_cooccurrence(metric, dataset_id, faculties, levels, confidence, mode):
-    frame = _filtered_frame(dataset_id, faculties, levels, confidence)
-    return _strip_title(interactive.tool_cooccurrence(frame, mode, metric=metric))
-
-
-@app.callback(
-    Output("graph-purpose-overlap", "figure"),
-    Input("ctrl-purpose-overlap-view", "value"),
-    *GLOBAL_STATES,
-    prevent_initial_call=True,
-)
-def update_purpose_overlap(view, dataset_id, faculties, levels, confidence, mode):
-    frame = _filtered_frame(dataset_id, faculties, levels, confidence)
-    return _strip_title(interactive.purpose_overlap(frame, mode, view=view))
-
-
-@app.callback(
-    Output("graph-demo-confidence", "figure"),
-    Input("ctrl-demo-conf-dim", "value"),
-    *GLOBAL_STATES,
-    prevent_initial_call=True,
-)
-def update_demo_confidence(dimension, dataset_id, faculties, levels, confidence, mode):
-    frame = _filtered_frame(dataset_id, faculties, levels, confidence)
-    return _strip_title(interactive.demographics_confidence(frame, mode, dimension=dimension))
-
-
-@app.callback(
-    Output("graph-confidence-ethics", "figure"),
-    Input("ctrl-conf-ethics-scenario", "value"),
-    *GLOBAL_STATES,
-    prevent_initial_call=True,
-)
-def update_confidence_ethics(scenario, dataset_id, faculties, levels, confidence, mode):
-    frame = _filtered_frame(dataset_id, faculties, levels, confidence)
-    return _strip_title(interactive.confidence_ethics(frame, mode, scenario=scenario))
-
-
-@app.callback(
-    Output("graph-repertoire-ethics", "figure"),
-    Input("ctrl-rep-ethics-scenario", "value"),
-    *GLOBAL_STATES,
-    prevent_initial_call=True,
-)
-def update_repertoire_ethics(scenario, dataset_id, faculties, levels, confidence, mode):
-    frame = _filtered_frame(dataset_id, faculties, levels, confidence)
-    return _strip_title(interactive.repertoire_ethics(frame, mode, scenario=scenario))
 
 
 @server.get("/healthz")
