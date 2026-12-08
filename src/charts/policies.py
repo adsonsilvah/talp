@@ -61,7 +61,7 @@ def policy_integrity(frame, mode="percent", polarity="supportive", view="bar", *
             text=[f"{v:.1f}%" if mode == "percent" else str(v) for v in gram_vals],
             textposition="top center",
             customdata=[[r["gram_n"], r["gram_pct"], r["n"], abs(r["gram_pct"] - r["essay_pct"])] for r in rows],
-            hovertemplate="%{y}<br>" + short_lbl + " (apoio gramatical)<br>n=%{customdata[0]} · %{customdata[1]:.1f}%<br>Diferença (gap): %{customdata[3]:.1f} p.p.<br>Total na política=%{customdata[2]}<extra></extra>",
+            hovertemplate="%{y}<br>" + short_lbl + " (apoio gramatical)<br>Qtd estudantes: %{customdata[0]} · %{customdata[1]:.1f}%<br>Diferença (gap): %{customdata[3]:.1f} p.p.<br>Total na política=%{customdata[2]}<extra></extra>",
         ))
         fig.add_trace(go.Scatter(
             x=essay_vals, y=y_labels,
@@ -71,7 +71,7 @@ def policy_integrity(frame, mode="percent", polarity="supportive", view="bar", *
             text=[f"{v:.1f}%" if mode == "percent" else str(v) for v in essay_vals],
             textposition="bottom center",
             customdata=[[r["essay_n"], r["essay_pct"], r["n"], abs(r["gram_pct"] - r["essay_pct"])] for r in rows],
-            hovertemplate="%{y}<br>" + short_lbl + " (redação integral)<br>n=%{customdata[0]} · %{customdata[1]:.1f}%<br>Diferença (gap): %{customdata[3]:.1f} p.p.<br>Total na política=%{customdata[2]}<extra></extra>",
+            hovertemplate="%{y}<br>" + short_lbl + " (redação integral)<br>Qtd estudantes: %{customdata[0]} · %{customdata[1]:.1f}%<br>Diferença (gap): %{customdata[3]:.1f} p.p.<br>Total na política=%{customdata[2]}<extra></extra>",
         ))
     else:
         fig.add_trace(go.Bar(
@@ -83,7 +83,7 @@ def policy_integrity(frame, mode="percent", polarity="supportive", view="bar", *
             text=[f"{v:.1f}%" if mode == "percent" else str(v) for v in gram_vals],
             textposition="outside",
             customdata=[[r["gram_n"], r["gram_pct"], r["n"]] for r in rows],
-            hovertemplate="%{y}<br>" + short_lbl + " ao apoio gramatical<br>n=%{customdata[0]} · %{customdata[1]:.1f}%<br>Total na política=%{customdata[2]}<extra></extra>",
+            hovertemplate="%{y}<br>" + short_lbl + " ao apoio gramatical<br>Qtd estudantes: %{customdata[0]} · %{customdata[1]:.1f}%<br>Total na política=%{customdata[2]}<extra></extra>",
         ))
         fig.add_trace(go.Bar(
             y=y_labels,
@@ -94,7 +94,7 @@ def policy_integrity(frame, mode="percent", polarity="supportive", view="bar", *
             text=[f"{v:.1f}%" if mode == "percent" else str(v) for v in essay_vals],
             textposition="outside",
             customdata=[[r["essay_n"], r["essay_pct"], r["n"]] for r in rows],
-            hovertemplate="%{y}<br>" + short_lbl + " à redação integral<br>n=%{customdata[0]} · %{customdata[1]:.1f}%<br>Total na política=%{customdata[2]}<extra></extra>",
+            hovertemplate="%{y}<br>" + short_lbl + " à redação integral<br>Qtd estudantes: %{customdata[0]} · %{customdata[1]:.1f}%<br>Total na política=%{customdata[2]}<extra></extra>",
         ))
         fig.update_layout(barmode="group")
 

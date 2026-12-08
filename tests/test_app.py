@@ -23,78 +23,106 @@ def test_http():
 
 
 def test_static_tab():
-    result = app.render_dashboard('static', 'liverpool2023', ['Health and Life Sciences'], [], [], 'count', 'faculty')
+    result = app.render_dashboard('static')
     sections = result.children[1:]
     assert len(sections) == 4
     cards = [card for section in sections for card in section.children[1].children]
     assert len(cards) == 8
-    assert all(card.children[1].config.get('staticPlot') is True for card in cards)
+    assert all(card.children[1].config.get('displayModeBar') is False for card in cards)
+    toggleable_graphs = [
+        card.children[1].id.get('chart')
+        for card in cards
+        if isinstance(getattr(card.children[1], 'id', None), dict) and card.children[1].id.get('type') == 'static-graph'
+    ]
+    assert toggleable_graphs == ['faculty', 'study_level', 'confidence', 'awareness', 'purposes', 'policies']
+    # Confiança × finalidade acadêmica fixo em valor inteiro (sem seletor)
+    conf_acad_card = cards[5]
+    assert conf_acad_card.children[1].figure.data[0].texttemplate == '%{z}'
+    assert getattr(conf_acad_card.children[1], 'id', None) is None
+    # Aceitação fixo em porcentagem (sem seletor)
+    acceptance_card = cards[6]
+    assert list(acceptance_card.children[1].figure.layout.xaxis.range) == [0, 100]
+    assert getattr(acceptance_card.children[1], 'id', None) is None
+    static_plot_count = sum(1 for card in cards if card.children[1].config.get('staticPlot') is True)
+    assert static_plot_count == 7
     assert app.toggle_interactive_toolbar('static') == {'display': 'none'}
 
 
-@pytest.mark.parametrize('mode,group', [('percent', 'none'), ('count', 'faculty'), ('percent', 'study_level'), ('percent', 'confidence')])
-def test_interactive_tab(mode, group):
-    result = app.render_dashboard('interactive', 'liverpool2023', [], [], [], mode, group)
+def test_static_individual_mode_callback():
+    client = app.server.test_client()
+    output_key = '{"chart":["MATCH"],"type":"static-graph"}.figure'
+    for chart_key in ('faculty', 'study_level', 'confidence', 'awareness', 'purposes', 'policies'):
+        input_id = {"chart": chart_key, "type": "static-mode"}
+        response = client.post('/_dash-update-component', json={
+            'output': output_key,
+            'outputs': {'id': {'chart': chart_key, 'type': 'static-graph'}, 'property': 'figure'},
+            'inputs': [{'id': input_id, 'property': 'value', 'value': 'count'}],
+            'state': [],
+            'changedPropIds': [f'{{"chart":"{chart_key}","type":"static-mode"}}.value'],
+        })
+        assert response.status_code == 200
+        fig = response.get_json()['response'][f'{{"chart":"{chart_key}","type":"static-graph"}}']['figure']
+        assert fig['data']
+        if chart_key == 'study_level':
+            assert fig['data'][0]['textinfo'] == 'label+value'
+        elif chart_key == 'faculty':
+            assert sum(int(v) for v in fig['data'][0]['text']) == 2555
+            assert fig['layout']['xaxis']['title']['text'] == 'Respondentes'
+
+
+def test_interactive_tab():
+    layout = app.layout()
+    toolbar = layout.children[2]
+    assert toolbar.id == 'interactive-toolbar'
+    assert len(toolbar.children) == 1
+    assert toolbar.children[0].id == 'kpi-strip-container'
+    assert len(toolbar.children[0].children.children) == 6
+    result = app.render_dashboard('interactive')
     sections = result.children[1:]
     assert len(sections) == 1
     cards = [card for section in sections for card in section.children[1].children]
     assert len(cards) == 5
-    assert all(len(card.children) == 2 for card in cards)
+    assert all(len(card.children) >= 2 for card in cards)
+    assert all(card.children[0].className == 'chart-header' for card in cards)
     assert all(card.children[1].config.get('staticPlot') is not True for card in cards)
     assert app.toggle_interactive_toolbar('interactive') == {'display': 'block'}
-    empty = app.render_dashboard('interactive', 'liverpool2023', ['missing'], [], [], mode, group)
-    for section in empty.children[1:]:
-        for card in section.children[1].children:
-            assert not card.children[1].figure.data
 
 
 def test_callback_http():
     client = app.server.test_client()
     key = 'dashboard-content.children'
     outputs = {'id': 'dashboard-content', 'property': 'children'}
-    inputs = [{'id': id, 'property': prop, 'value': value} for id, prop, value in [
-        ('dashboard-tabs', 'value', 'interactive'),
-        ('dataset', 'value', 'liverpool2023'),
-        ('faculty', 'value', ['Health and Life Sciences']),
-        ('study-level', 'value', []),
-        ('confidence', 'value', []),
-        ('mode', 'value', 'percent'),
-        ('group', 'value', 'none'),
-    ]]
+    inputs = [{'id': 'dashboard-tabs', 'property': 'value', 'value': 'interactive'}]
     response = client.post('/_dash-update-component', json={
         'output': key, 'outputs': outputs, 'inputs': inputs, 'state': [],
-        'changedPropIds': ['faculty.value'],
+        'changedPropIds': ['dashboard-tabs.value'],
     })
     assert response.status_code == 200
     content = response.get_json()['response']['dashboard-content']['children']
     first_graph = content['props']['children'][1]['props']['children'][1]['props']['children'][0]['props']['children'][1]
     assert first_graph['type'] == 'Graph'
-    figure = first_graph['props']['figure']
-    assert all(row[2] == 759 for trace in figure['data'] for row in trace['customdata'])
+    assert first_graph['props']['figure']['data']
 
 
 def test_interactive_chart_callbacks():
-    fig_sunburst = app.update_faculty_study_level('sunburst', 'liverpool2023', [], [], [], 'percent')
-    assert fig_sunburst.data[0].type == 'sunburst'
+    fig_comp = app.update_profile_comparison('study_level:Undergraduate', 'study_level:Postgraduate - Research')
+    assert len(fig_comp.data) == 2
+    assert fig_comp.layout.barmode == 'group'
+    assert fig_comp.layout.xaxis.ticksuffix == '%'
 
-    fig_tools = app.update_tools_academic(PURPOSES[0], 'liverpool2023', [], [], [], 'percent')
+    fig_tools = app.update_tools_academic(PURPOSES[0])
     assert fig_tools.data
 
-    fig_sankey = app.update_attitude_matrix('sankey', 'liverpool2023', [], [], [], 'percent')
+    fig_repertoire = app.update_repertoire('faculty')
+    assert len(fig_repertoire.data) == 4
+    assert fig_repertoire.layout.showlegend is True
+    assert fig_repertoire.layout.yaxis.title.text == 'Qtd estudantes'
+
+    fig_sankey = app.update_attitude_matrix('sankey')
     assert fig_sankey.data[0].type == 'sankey'
 
-    fig_dumbbell = app.update_policy_integrity('unsupportive', 'dumbbell', 'liverpool2023', [], [], [], 'percent')
+    fig_dumbbell = app.update_policy_integrity('unsupportive', 'dumbbell')
     assert len(fig_dumbbell.data) >= 3
-
-
-def test_kpis_and_reset():
-    kpis = app.render_kpis('liverpool2023', ['Health and Life Sciences'], [], [])
-    assert len(kpis.children) == 6
-    reset = app.reset_filters('liverpool2023', 1)
-    assert reset[1] == []
-    assert reset[3] == []
-    assert reset[5] == []
-    assert reset[6:] == ('percent', 'none')
 
 
 def test_production_without_raw(tmp_path):

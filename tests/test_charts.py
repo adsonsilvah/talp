@@ -1,14 +1,14 @@
 import numpy as np
 import pytest
 from src.charts.awareness import awareness, purposes, confidence_academic, tools_academic, repertoire
-from src.charts.profile import confidence, faculty, study_level, faculty_study_level
+from src.charts.profile import confidence, faculty, study_level, faculty_study_level, profile_comparison
 from src.charts.academic_integrity import acceptance, attitude_matrix
 from src.charts.policies import policies, policy_integrity
 from src.datasets.schema import ATTITUDES, label
 
 CHARTS = [
     awareness, purposes, confidence_academic, tools_academic, repertoire,
-    confidence, faculty, study_level, faculty_study_level,
+    confidence, faculty, study_level, faculty_study_level, profile_comparison,
     acceptance, attitude_matrix, policies, policy_integrity,
 ]
 
@@ -31,6 +31,12 @@ def test_likert_order_and_denominator(frame):
     assert fig.data[0].customdata[0][2] == 2555
     assert fig.data[-1].customdata[0][0] == 33
     assert fig.data[-1].customdata[1][0] == 40
+    fig_count = acceptance(frame, mode='count')
+    np.testing.assert_allclose(np.array([t.x for t in fig_count.data]).sum(axis=0), [2555, 2555])
+    for row_idx in range(2):
+        segments = sorted((t.base[row_idx], t.x[row_idx]) for t in fig_count.data)
+        widths = [w for _, w in segments]
+        assert widths == sorted(widths)
 
 
 def test_heatmap_denominators(frame):
@@ -61,8 +67,13 @@ def test_confidence_order(frame):
 
 
 def test_interactive_modes(frame):
-    assert faculty_study_level(frame, view='sunburst').data[0].type == 'sunburst'
-    assert faculty_study_level(frame, view='treemap').data[0].type == 'treemap'
+    from src.charts.profile import PROFILE_OPTIONS
+    assert all(opt['value'].startswith('study_level:') for opt in PROFILE_OPTIONS)
+    comp = profile_comparison(frame, profile_a='study_level:Undergraduate', profile_b='study_level:Postgraduate - Research')
+    assert len(comp.data) == 2
+    assert comp.layout.barmode == 'group'
+    assert faculty_study_level(frame, view='bar').layout.barmode == 'group'
+    assert faculty_study_level(frame, view='stacked').layout.barmode == 'stack'
     assert attitude_matrix(frame, view='row').data[0].type == 'heatmap'
     assert attitude_matrix(frame, view='col').data[0].type == 'heatmap'
     assert attitude_matrix(frame, view='sankey').data[0].type == 'sankey'

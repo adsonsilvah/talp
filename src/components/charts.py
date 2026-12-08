@@ -27,20 +27,41 @@ STATIC_GRAPH_CONFIG = {
     "displaylogo": False,
 }
 
+STATIC_HOVER_GRAPH_CONFIG = {
+    "staticPlot": False,
+    "displayModeBar": False,
+    "displaylogo": False,
+    "scrollZoom": False,
+    "doubleClick": False,
+}
 
-def chart_card(figure, wide=False, controls=None, graph_id=None, static=False):
+
+def chart_card(figure, wide=False, controls=None, graph_id=None, static=False, allow_hover=False, footer=None):
     title = figure.layout.title.text
     figure.update_layout(title_text=None, margin_t=25)
+    if static and allow_hover:
+        figure.update_layout(
+            dragmode=False,
+            legend_itemclick=False,
+            legend_itemdoubleclick=False,
+        )
+        figure.update_xaxes(fixedrange=True)
+        figure.update_yaxes(fixedrange=True)
+        config = STATIC_HOVER_GRAPH_CONFIG
+    elif static:
+        config = STATIC_GRAPH_CONFIG
+    else:
+        config = GRAPH_CONFIG
     graph_kwargs = {
         "figure": figure,
         "responsive": True,
-        "config": STATIC_GRAPH_CONFIG if static else GRAPH_CONFIG,
+        "config": config,
         "style": {"width": "100%", "height": f"{figure.layout.height or 430}px"},
     }
     if graph_id is not None:
         graph_kwargs["id"] = graph_id
 
-    if controls and not static:
+    if controls:
         header = html.Div([
             html.H3(title, className="chart-title"),
             html.Div(controls, className="chart-controls"),
@@ -54,10 +75,11 @@ def chart_card(figure, wide=False, controls=None, graph_id=None, static=False):
     if static:
         card_class += " static-card"
 
-    return html.Section([
-        header,
-        dcc.Graph(**graph_kwargs),
-    ], className=card_class)
+    children = [header, dcc.Graph(**graph_kwargs)]
+    if footer is not None:
+        children.append(footer)
+
+    return html.Section(children, className=card_class)
 
 
 def unavailable():

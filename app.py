@@ -1,18 +1,21 @@
 """Dashboard dividido entre Visualizações Estáticas e Visualizações Interativas."""
 import os
 from functools import lru_cache
-from dash import Dash, Input, Output, State, dcc, html
+from dash import Dash, Input, MATCH, Output, ctx, dcc, html
 from src.config import ROOT, TITLE
 from src.datasets.registry import available_datasets, get_dataset
-from src.processing.metrics import apply_filters
-from src.components.filters import filters, filter_options, kpi_strip
+from src.components.filters import kpi_strip
 from src.charts import profile, awareness, academic_integrity, policies
-from pages.dashboard import render_static, render_interactive
+from pages.dashboard import build_static_figure, render_static, render_interactive
 
 
 @lru_cache(maxsize=4)
 def dataset_frame(key):
     return get_dataset(key).loader()
+
+
+def _default_dataset_id():
+    return next(iter(available_datasets()))
 
 
 app = Dash(
@@ -55,8 +58,7 @@ def layout():
             id="interactive-toolbar",
             style={"display": "none"},
             children=[
-                filters(frame),
-                html.Div(id="kpi-strip-container"),
+                html.Div(kpi_strip(frame, len(frame)), id="kpi-strip-container"),
             ],
         ),
         dcc.Loading(html.Div(id="dashboard-content"), type="circle", color="#0c3064"),
@@ -64,15 +66,6 @@ def layout():
 
 
 app.layout = layout
-
-
-def _filtered_frame(dataset_id, faculties=None, levels=None, confidence=None):
-    return apply_filters(
-        dataset_frame(dataset_id),
-        faculties=faculties,
-        levels=levels,
-        confidence=confidence,
-    )
 
 
 def _strip_title(figure):
@@ -91,111 +84,87 @@ def toggle_interactive_toolbar(tab):
 
 
 @app.callback(
-    Output("faculty", "options"),
-    Output("faculty", "value"),
-    Output("study-level", "options"),
-    Output("study-level", "value"),
-    Output("confidence", "options"),
-    Output("confidence", "value"),
-    Output("mode", "value"),
-    Output("group", "value"),
-    Input("dataset", "value"),
-    Input("reset", "n_clicks"),
-)
-def reset_filters(dataset_id, clicks):
-    frame = dataset_frame(dataset_id)
-    return (
-        filter_options(frame, "faculty"), [],
-        filter_options(frame, "study_level"), [],
-        filter_options(frame, "confidence"), [],
-        "percent",
-        "none",
-    )
-
-
-@app.callback(
-    Output("kpi-strip-container", "children"),
-    Input("dataset", "value"),
-    Input("faculty", "value"),
-    Input("study-level", "value"),
-    Input("confidence", "value"),
-)
-def render_kpis(dataset_id, faculties=None, levels=None, confidence=None):
-    full = dataset_frame(dataset_id)
-    filtered = apply_filters(full, faculties=faculties, levels=levels, confidence=confidence)
-    return kpi_strip(filtered, len(full))
-
-
-@app.callback(
     Output("dashboard-content", "children"),
     Input("dashboard-tabs", "value"),
-    Input("dataset", "value"),
-    Input("faculty", "value"),
-    Input("study-level", "value"),
-    Input("confidence", "value"),
-    Input("mode", "value"),
-    Input("group", "value"),
 )
-def render_dashboard(tab, dataset_id, faculties=None, levels=None, confidence=None, mode="percent", group="none"):
+def render_dashboard(tab):
+    dataset_id = _default_dataset_id()
     dataset = get_dataset(dataset_id)
+    frame = dataset_frame(dataset_id)
     if tab == "static":
-        return render_static(dataset_frame(dataset_id), dataset, mode="percent")
-    frame = _filtered_frame(dataset_id, faculties=faculties, levels=levels, confidence=confidence)
-    return render_interactive(frame, dataset, mode=mode, group=group)
-
-
-GLOBAL_STATES = [
-    State("dataset", "value"),
-    State("faculty", "value"),
-    State("study-level", "value"),
-    State("confidence", "value"),
-    State("mode", "value"),
-]
+        return render_static(frame, dataset, mode="percent")
+    return render_interactive(frame, dataset, mode="percent", group=None)
 
 
 @app.callback(
-    Output("graph-faculty-study-level", "figure"),
-    Input("ctrl-faculty-level-view", "value"),
-    *GLOBAL_STATES,
+    Output("graph-profile-comparison", "figure"),
+    Input("ctrl-profile-a", "value"),
+    Input("ctrl-profile-b", "value"),
     prevent_initial_call=True,
 )
-def update_faculty_study_level(view, dataset_id, faculties, levels, confidence, mode):
-    frame = _filtered_frame(dataset_id, faculties, levels, confidence)
-    return _strip_title(profile.faculty_study_level(frame, mode, view=view))
+def update_profile_comparison(profile_a=profile.DEFAULT_PROFILE_A, profile_b=profile.DEFAULT_PROFILE_B):
+    frame = dataset_frame(_default_dataset_id())
+    return _strip_title(
+        profile.profile_comparison(
+            frame,
+            mode="percent",
+            profile_a=profile_a or profile.DEFAULT_PROFILE_A,
+            profile_b=profile_b or profile.DEFAULT_PROFILE_B,
+        )
+    )
 
 
 @app.callback(
     Output("graph-tools-academic", "figure"),
     Input("ctrl-tools-purpose", "value"),
-    *GLOBAL_STATES,
     prevent_initial_call=True,
 )
-def update_tools_academic(target_purpose, dataset_id, faculties, levels, confidence, mode):
-    frame = _filtered_frame(dataset_id, faculties, levels, confidence)
-    return _strip_title(awareness.tools_academic(frame, mode, target_purpose=target_purpose))
+def update_tools_academic(target_purpose):
+    frame = dataset_frame(_default_dataset_id())
+    return _strip_title(awareness.tools_academic(frame, "percent", target_purpose=target_purpose))
+
+
+@app.callback(
+    Output("graph-repertoire", "figure"),
+    Input("ctrl-repertoire-group", "value"),
+    prevent_initial_call=True,
+)
+def update_repertoire(group):
+    active_group = None if group in (None, "", "none") else group
+    frame = dataset_frame(_default_dataset_id())
+    return _strip_title(awareness.repertoire(frame, "count", group=active_group))
 
 
 @app.callback(
     Output("graph-attitude-matrix", "figure"),
     Input("ctrl-attitude-view", "value"),
-    *GLOBAL_STATES,
     prevent_initial_call=True,
 )
-def update_attitude_matrix(view, dataset_id, faculties, levels, confidence, mode):
-    frame = _filtered_frame(dataset_id, faculties, levels, confidence)
-    return _strip_title(academic_integrity.attitude_matrix(frame, mode, view=view))
+def update_attitude_matrix(view):
+    frame = dataset_frame(_default_dataset_id())
+    return _strip_title(academic_integrity.attitude_matrix(frame, "percent", view=view))
 
 
 @app.callback(
     Output("graph-policy-integrity", "figure"),
     Input("ctrl-policy-polarity", "value"),
     Input("ctrl-policy-view", "value"),
-    *GLOBAL_STATES,
     prevent_initial_call=True,
 )
-def update_policy_integrity(polarity, view, dataset_id, faculties, levels, confidence, mode):
-    frame = _filtered_frame(dataset_id, faculties, levels, confidence)
-    return _strip_title(policies.policy_integrity(frame, mode, polarity=polarity, view=view))
+def update_policy_integrity(polarity, view):
+    frame = dataset_frame(_default_dataset_id())
+    return _strip_title(policies.policy_integrity(frame, "percent", polarity=polarity, view=view))
+
+
+@app.callback(
+    Output({"type": "static-graph", "chart": MATCH}, "figure"),
+    Input({"type": "static-mode", "chart": MATCH}, "value"),
+    prevent_initial_call=True,
+)
+def update_static_chart(mode):
+    chart_key = ctx.triggered_id["chart"]
+    frame = dataset_frame(_default_dataset_id())
+    return build_static_figure(chart_key, frame, mode)
 
 
 @server.get("/healthz")

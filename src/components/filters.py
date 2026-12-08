@@ -113,6 +113,6 @@ def kpi_strip(frame, total_n):
         cards.append(html.Div([
             html.Span(title, className="kpi-label"),
             html.Strong(val, className="kpi-value"),
-            html.Span(f"n = {info['count']:,}".replace(",", "."), className="kpi-sub"),
+            html.Span(f"Qtd estudantes: {info['count']:,}".replace(",", "."), className="kpi-sub"),
         ], className="kpi-card"))
     return html.Section(cards, className="kpi-strip", **{"aria-label": "Resumo do recorte filtrado"})

@@ -16,26 +16,57 @@ def acceptance(frame, mode="percent", group=None):
     if group:
         sizes = frame.groupby(group).size()
         omitted = sizes[sizes < 30]
-        details = f"<br>Grupos n<30 omitidos: {len(omitted)} ({int(omitted.sum())} respostas)."
+        details = f"<br>Grupos com Qtd estudantes < 30 omitidos: {len(omitted)} ({int(omitted.sum())} respostas)."
+    rows = []
+    for group_label, subset in grouped:
+        n_sub = len(subset)
+        for field, scenario in (("grammar_attitude", "Apoio gramatical"), ("essay_attitude", "Redação integral")):
+            row_label = f"{group_label}<br>{scenario}" if group else scenario
+            row_counts = {cat: int(subset[field].eq(cat).sum()) for cat in ATTITUDES}
+            row_percents = {cat: 100 * row_counts[cat] / n_sub for cat in ATTITUDES}
+            row_vals = row_percents if mode == "percent" else row_counts
+            ordered_cats = sorted(
+                range(len(ATTITUDES)),
+                key=lambda idx: (row_counts[ATTITUDES[idx]], idx),
+            )
+            cursor = 0.0
+            row_bases = {}
+            for idx in ordered_cats:
+                cat = ATTITUDES[idx]
+                row_bases[cat] = cursor
+                cursor += row_vals[cat]
+            rows.append((row_label, n_sub, row_counts, row_percents, row_vals, row_bases))
+
     fig = go.Figure()
     for category, color in zip(ATTITUDES, COLORS):
-        counts, percents, totals, labels = [], [], [], []
-        for group_label, subset in grouped:
-            for field, scenario in (("grammar_attitude", "Apoio gramatical"), ("essay_attitude", "Redação integral")):
-                count = int(subset[field].eq(category).sum())
-                counts.append(count)
-                percents.append(100 * count / len(subset))
-                totals.append(len(subset))
-                labels.append(f"{group_label}<br>{scenario}" if group else scenario)
+        labels = [row[0] for row in rows]
+        totals = [row[1] for row in rows]
+        counts = [row[2][category] for row in rows]
+        percents = [row[3][category] for row in rows]
+        values = [row[4][category] for row in rows]
+        bases = [row[5][category] for row in rows]
+        value_line = (
+            "Valor: <b>%{customdata[1]:.1f}%</b> (Qtd estudantes: %{customdata[0]} de %{customdata[2]})"
+            if mode == "percent"
+            else "Qtd estudantes: <b>%{customdata[0]}</b> (%{customdata[1]:.1f}% de %{customdata[2]})"
+        )
         fig.add_bar(
-            name=label(category), y=labels, x=percents, orientation="h", marker_color=color,
+            name=label(category), y=labels, x=values, base=bases, orientation="h", marker_color=color,
             marker_line=dict(color="#0c3064", width=.6),
             marker_pattern_shape="/" if category == "Other" else "",
             customdata=list(zip(counts, percents, totals)),
-            hovertemplate=label(category) + "<br>%{y}<br>n=%{customdata[0]} · %{customdata[1]:.1f}%<br>Denominador=%{customdata[2]}" + details + "<extra></extra>",
+            hovertemplate=(
+                "<b>" + label(category) + "</b><br>"
+                "%{y}<br>"
+                + value_line + details + "<extra></extra>"
+            ),
         )
-    fig.update_layout(barmode="stack")
-    fig.update_xaxes(range=[0, 100], title="% dos respondentes · inclui Outro", ticksuffix="%")
+    fig.update_layout(barmode="overlay", hovermode="closest")
+    if mode == "percent":
+        fig.update_xaxes(range=[0, 100], title="% dos respondentes · inclui Outro", ticksuffix="%")
+    else:
+        max_total = max(row[1] for row in rows)
+        fig.update_xaxes(range=[0, max_total], title="Respondentes (valor inteiro) · inclui Outro", ticksuffix="")
     finish(fig, title, horizontal=True)
     fig.update_layout(height=max(540, len(grouped) * 125 + 320), margin_b=170, legend=dict(y=-.23, traceorder="normal"))
     return fig
@@ -69,7 +100,7 @@ def attitude_matrix(frame, mode="percent", view="total"):
             node=dict(pad=14, thickness=18, line=dict(color="#0c3064", width=0.5), label=node_labels, color=node_colors),
             link=dict(
                 source=sources, target=targets, value=values, color=link_colors,
-                hovertemplate="%{source.label} → %{target.label}<br>n=%{value}<extra></extra>",
+                hovertemplate="%{source.label} → %{target.label}<br>Qtd estudantes: %{value}<extra></extra>",
             ),
         ))
         fig = finish(fig, title)
@@ -107,8 +138,8 @@ def attitude_matrix(frame, mode="percent", view="total"):
         zmin=0,
         zmax=100 if (mode == "percent" and view in ("row", "col")) else None,
         texttemplate="%{z:.1f}%" if mode == "percent" else "%{z}",
-        colorbar=dict(title=cb_titles.get(view, "% do total") if mode == "percent" else "n"),
-        hovertemplate="Apoio gramatical: %{y}<br>Redação integral: %{x}<br>n=%{customdata[0]} · %{customdata[1]:.1f}%<br>Denominador=%{customdata[2]}<extra></extra>",
+        colorbar=dict(title=cb_titles.get(view, "% do total") if mode == "percent" else "Qtd estudantes"),
+        hovertemplate="Apoio gramatical: %{y}<br>Redação integral: %{x}<br>Qtd estudantes: %{customdata[0]} · %{customdata[1]:.1f}%<br>Denominador=%{customdata[2]}<extra></extra>",
     ))
     fig.update_xaxes(title="Redação integral com IA", type="category")
     fig.update_yaxes(title="Apoio gramatical com IA", type="category", autorange="reversed")

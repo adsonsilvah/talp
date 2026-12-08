@@ -52,8 +52,11 @@ def bars(frame, field, options, title, mode="percent", group=None, multi=False, 
     if not ordered and not group:
         order = table.sort_values("count", ascending=False, kind="stable").category.tolist()
     value = "percent" if mode == "percent" else "count"
+    if not group:
+        table["bar_label"] = table["percent"].map(lambda v: f"{v:.1f}%") if mode == "percent" else table["count"].map(str)
     fig = px.bar(table, x=value if horizontal else "category", y="category" if horizontal else value,
                  color="group" if group else None, orientation="h" if horizontal else "v", barmode="group",
+                 text="bar_label" if not group else None,
                  category_orders={"category": order}, color_discrete_sequence=PALETTE,
                  custom_data=["count", "percent", "denominator", "group"],
                  labels={value: "% dos respondentes" if mode == "percent" else "Respondentes", "category": "", "group": "Grupo"})
@@ -62,11 +65,28 @@ def bars(frame, field, options, title, mode="percent", group=None, multi=False, 
     if group:
         sizes = frame.groupby(group).size()
         omitted = sizes[sizes < MIN_COMPARISON_N]
-        details += f"<br>Grupos n<30 omitidos: {len(omitted)} ({int(omitted.sum())} respostas)."
-    fig.update_traces(hovertemplate=f"%{{{category_axis}}}<br>%{{customdata[3]}}<br>n=%{{customdata[0]}} · %{{customdata[1]:.1f}}%<br>Denominador=%{{customdata[2]}}" + details + "<extra></extra>")
+        details += f"<br>Grupos com Qtd estudantes < 30 omitidos: {len(omitted)} ({int(omitted.sum())} respostas)."
+    fig.update_traces(hovertemplate=f"%{{{category_axis}}}<br>%{{customdata[3]}}<br>Qtd estudantes: %{{customdata[0]}} · %{{customdata[1]:.1f}}%<br>Denominador=%{{customdata[2]}}" + details + "<extra></extra>")
     if not group:
-        fig.update_traces(marker_color=PALETTE[0])
+        fig.update_traces(marker_color=PALETTE[0], textposition="outside", cliponaxis=False)
     finish(fig, title, horizontal=horizontal)
+    if not group:
+        max_v = float(table[value].max()) if not table.empty else 0.0
+        if horizontal:
+            fig.update_xaxes(
+                ticksuffix="%" if mode == "percent" else "",
+                range=[0, max_v * 1.18 if max_v else 1],
+            )
+        else:
+            fig.update_yaxes(
+                ticksuffix="%" if mode == "percent" else "",
+                range=[0, max_v * 1.15 if max_v else 1],
+            )
+    else:
+        if horizontal:
+            fig.update_xaxes(ticksuffix="%" if mode == "percent" else "")
+        else:
+            fig.update_yaxes(ticksuffix="%" if mode == "percent" else "")
     if group:
         fig.update_layout(height=max(540, len(options)*len(table.group.unique())*22 + 210))
     return fig

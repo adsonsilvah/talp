@@ -39,8 +39,8 @@ def confidence_academic(frame, mode="percent", target_purpose=ACADEMIC):
             zmin=0, zmax=100 if mode == "percent" else None,
             texttemplate="%{z:.1f}%" if mode == "percent" else "%{z}",
             hoverongaps=False,
-            colorbar=dict(title="% por nível" if mode == "percent" else "n"),
-            hovertemplate="Confiança %{x} · %{y}<br>n=%{customdata[0]} · %{customdata[1]:.1f}%<br>Denominador deste nível=%{customdata[2]}<extra></extra>",
+            colorbar=dict(title="% por nível" if mode == "percent" else "Qtd estudantes"),
+            hovertemplate="Confiança %{x} · %{y}<br>Qtd estudantes: %{customdata[0]} · %{customdata[1]:.1f}%<br>Denominador deste nível=%{customdata[2]}<extra></extra>",
         ))
         fig.update_xaxes(title="Confiança na escrita (1 = baixa; 5 = alta)", type="category")
         fig.update_yaxes(title="Finalidade", autorange="reversed")
@@ -61,8 +61,8 @@ def confidence_academic(frame, mode="percent", target_purpose=ACADEMIC):
         x=[str(x) for x in range(1, 6)], y=["Selecionou", "Não selecionou"], z=values, customdata=custom,
         colorscale=[[0, "#ffffff"], [.5, "#8caed6"], [1, "#0c3064"]], zmin=0, zmax=100 if mode == "percent" else None,
         texttemplate="%{z:.1f}%" if mode == "percent" else "%{z}", hoverongaps=False,
-        colorbar=dict(title="% por nível" if mode == "percent" else "n"),
-        hovertemplate="Confiança %{x} · %{y}<br>n=%{customdata[0]} · %{customdata[1]:.1f}%<br>Denominador deste nível=%{customdata[2]}<extra></extra>",
+        colorbar=dict(title="% por nível" if mode == "percent" else "Qtd estudantes"),
+        hovertemplate="Confiança %{x} · %{y}<br>Qtd estudantes: %{customdata[0]} · %{customdata[1]:.1f}%<br>Denominador deste nível=%{customdata[2]}<extra></extra>",
     ))
     fig.update_xaxes(title="Confiança na escrita (1 = baixa; 5 = alta)", type="category")
     fig.update_yaxes(title=f"Finalidade: {label(target_purpose)}")
@@ -114,8 +114,8 @@ def tools_academic(frame, mode="percent", target_purpose=ACADEMIC):
         customdata=[[r["known_n"], r["known_pct"], r["target_n"], r["target_pct"], r["total"]] for r in rows],
         hovertemplate=(
             "<b>%{text}</b><br>"
-            "Conhecem a ferramenta: n=%{customdata[0]} (%{customdata[1]:.1f}% do total=%{customdata[4]})<br>"
-            f"Finalidade {purpose_lbl}: n=%{{customdata[2]}} (%{{customdata[3]:.1f}}% dos que conhecem)<extra></extra>"
+            "Conhecem a ferramenta · Qtd estudantes: %{customdata[0]} (%{customdata[1]:.1f}% do total=%{customdata[4]})<br>"
+            f"Finalidade {purpose_lbl} · Qtd estudantes: %{{customdata[2]}} (%{{customdata[3]:.1f}}% dos que conhecem)<extra></extra>"
         ),
     ))
 
@@ -164,9 +164,12 @@ def tools_academic(frame, mode="percent", target_purpose=ACADEMIC):
         fig.update_yaxes(title="Conversão (% dos que conhecem)", ticksuffix="%", range=[-5, y_top])
     else:
         max_x = max(x_vals + [1])
-        fig.update_xaxes(title="Estudantes que conhecem a ferramenta (n)", range=[-max_x * 0.08, max_x * 1.15])
-        fig.update_yaxes(title="Estudantes na finalidade (n)", range=[-max_y * 0.08, max_y * 1.3])
+        fig.update_xaxes(title="Estudantes que conhecem a ferramenta (Qtd estudantes)", range=[-max_x * 0.08, max_x * 1.15])
+        fig.update_yaxes(title="Estudantes na finalidade (Qtd estudantes)", range=[-max_y * 0.08, max_y * 1.3])
     return finish(fig, title)
+
+
+REPERTOIRE_GROUP_PALETTE = ["#2563EB", "#EF4444", "#10B981", "#F59E0B", "#8B5CF6"]
 
 
 def repertoire(frame, mode="percent", group=None):
@@ -187,11 +190,12 @@ def repertoire(frame, mode="percent", group=None):
         counts = [int(subset.tool_count.eq(cat).sum()) for cat in categories]
         percents = [100 * c / n for c in counts]
         y_vals = percents if mode == "percent" else counts
-        color = PALETTE[idx % len(PALETTE)]
+        color = REPERTOIRE_GROUP_PALETTE[idx % len(REPERTOIRE_GROUP_PALETTE)] if group else PALETTE[0]
+        trace_name = f"Confiança {group_label}" if group == "confidence" else group_label
         fig.add_trace(go.Scatter(
             x=categories,
             y=y_vals,
-            name=group_label,
+            name=trace_name,
             mode="lines+markers+text" if not group else "lines+markers",
             line=dict(color=color, width=3),
             marker=dict(size=10, color=color, line=dict(color="white", width=1.5)),
@@ -199,16 +203,27 @@ def repertoire(frame, mode="percent", group=None):
             fillcolor="rgba(12, 48, 100, 0.12)" if not group else None,
             text=[f"{p:.1f}%" if mode == "percent" else str(c) for c, p in zip(counts, percents)] if not group else None,
             textposition="top center",
-            customdata=[[c, p, n, group_label] for c, p in zip(counts, percents)],
-            hovertemplate="Ferramentas conhecidas: %{x}<br>%{customdata[3]}<br>n=%{customdata[0]} · %{customdata[1]:.1f}%<br>Denominador=%{customdata[2]}<extra></extra>",
+            customdata=[[c, p, n, trace_name] for c, p in zip(counts, percents)],
+            hovertemplate=(
+                (
+                    "%{customdata[3]}: <b>%{customdata[1]:.1f}%</b> (Qtd estudantes: %{customdata[0]} de %{customdata[2]})<extra></extra>"
+                    if mode == "percent"
+                    else "%{customdata[3]}: <b>Qtd estudantes: %{customdata[0]}</b> (%{customdata[1]:.1f}% de %{customdata[2]})<extra></extra>"
+                )
+                if group
+                else "Ferramentas conhecidas: %{x}<br>%{customdata[3]}<br>Qtd estudantes: %{customdata[0]} · %{customdata[1]:.1f}%<br>Denominador=%{customdata[2]}<extra></extra>"
+            ),
         ))
     max_y = max((max(trace.y) for trace in fig.data if len(trace.y)), default=1)
     fig.update_xaxes(title="Quantidade de ferramentas conhecidas (0 a 4+)", type="category", range=[-0.35, 4.35])
     fig.update_yaxes(
-        title="% dos respondentes" if mode == "percent" else "Respondentes",
+        title="% dos respondentes" if mode == "percent" else "Qtd estudantes",
         ticksuffix="%" if mode == "percent" else "",
         range=[0, max_y * 1.22 if max_y else 10],
     )
     finish(fig, title)
-    fig.update_layout(showlegend=bool(group))
+    fig.update_layout(
+        showlegend=bool(group),
+        hovermode="x unified" if group else "closest",
+    )
     return fig
