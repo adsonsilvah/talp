@@ -2,14 +2,14 @@ import numpy as np
 import pytest
 from src.charts.awareness import awareness, purposes, confidence_academic, tools_academic, repertoire
 from src.charts.profile import confidence, faculty, study_level, faculty_study_level, profile_comparison
-from src.charts.academic_integrity import acceptance, attitude_matrix
+from src.charts.academic_integrity import acceptance, attitude_matrix, attitude_slope
 from src.charts.policies import policies, policy_integrity
 from src.datasets.schema import ATTITUDES, label
 
 CHARTS = [
     awareness, purposes, confidence_academic, tools_academic, repertoire,
     confidence, faculty, study_level, faculty_study_level, profile_comparison,
-    acceptance, attitude_matrix, policies, policy_integrity,
+    acceptance, attitude_matrix, attitude_slope, policies, policy_integrity,
 ]
 
 
@@ -78,3 +78,26 @@ def test_interactive_modes(frame):
     assert attitude_matrix(frame, view='col').data[0].type == 'heatmap'
     assert attitude_matrix(frame, view='sankey').data[0].type == 'sankey'
     assert policy_integrity(frame, polarity='unsupportive', view='dumbbell').data
+
+
+def test_attitude_slope(frame):
+    for group_key, expected_traces in (
+        ('faculty', 3),
+        ('study_level', 3),
+        ('confidence', 5),
+        ('academic', 2),
+    ):
+        fig = attitude_slope(frame, mode='percent', group=group_key, polarity='supportive')
+        assert len(fig.data) == expected_traces
+        assert all(list(t.x) == ['Apoio gramatical', 'Redação integral'] for t in fig.data)
+        assert fig.layout.showlegend is True
+
+    fig_opp = attitude_slope(frame, mode='percent', group='academic', polarity='unsupportive')
+    assert len(fig_opp.data) == 2
+    assert 'contrários' in fig_opp.layout.yaxis.title.text
+
+
+def test_tools_academic_uniform_markers(frame):
+    fig = tools_academic(frame, mode='percent')
+    assert len(fig.data) == 1
+    assert isinstance(fig.data[0].marker.size, (int, float))

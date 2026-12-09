@@ -31,7 +31,7 @@ LABELS = {
     "Supportive": "Favorável", "Somewhat supportive": "Parcialmente favorável", "Neutral": "Neutro",
     "Somewhat unsupportive": "Parcialmente contrário", "Unsupportive": "Contrário",
     "Have a university wide policy on when they are and or not appropriate to use": "Política única da universidade",
-    "Let departments/faculties decide the policy when they are or are not appropriate to use": "Políticas por faculdade",
+    "Let departments/faculties decide the policy when they are or are not appropriate to use": "Políticas por área",
     "Let lecturers decide individual policies for individual assignments on when they are or are not appropriate to use": "Decisão de cada professor",
     "Allow them to be used however the students wish": "Liberdade de uso",
     "Ban them entirely": "Banimento completo",

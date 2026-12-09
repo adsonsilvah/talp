@@ -16,7 +16,7 @@ DROPDOWN_LABELS = {
 
 GROUP_OPTIONS = [
     {"label": "Sem agrupamento", "value": "none"},
-    {"label": "Faculdade", "value": "faculty"},
+    {"label": "Área", "value": "faculty"},
     {"label": "Nível de estudo", "value": "study_level"},
     {"label": "Confiança na escrita", "value": "confidence"},
 ]
@@ -43,13 +43,13 @@ def filters(frame):
             ),
         ], className="filter-item"),
         html.Div([
-            html.Label("Faculdade", htmlFor="faculty"),
+            html.Label("Área", htmlFor="faculty"),
             dcc.Dropdown(
                 labels=DROPDOWN_LABELS,
                 id="faculty",
                 options=filter_options(frame, "faculty"),
                 multi=True,
-                placeholder="Todas as faculdades",
+                placeholder="Todas as áreas",
             ),
         ], className="filter-item"),
         html.Div([

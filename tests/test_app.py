@@ -18,13 +18,13 @@ def test_registry():
 
 def test_http():
     client = app.server.test_client()
-    for path in ['/', '/healthz', '/_dash-layout', '/_dash-dependencies', '/assets/style.css']:
+    for path in ['/', '/healthz', '/_dash-layout', '/_dash-dependencies', '/assets/style.css', '/assets/responsive_charts.js']:
         assert client.get(path).status_code == 200
 
 
 def test_static_tab():
     result = app.render_dashboard('static')
-    sections = result.children[1:]
+    sections = result.children
     assert len(sections) == 4
     cards = [card for section in sections for card in section.children[1].children]
     assert len(cards) == 8
@@ -45,7 +45,6 @@ def test_static_tab():
     assert getattr(acceptance_card.children[1], 'id', None) is None
     static_plot_count = sum(1 for card in cards if card.children[1].config.get('staticPlot') is True)
     assert static_plot_count == 7
-    assert app.toggle_interactive_toolbar('static') == {'display': 'none'}
 
 
 def test_static_individual_mode_callback():
@@ -72,20 +71,15 @@ def test_static_individual_mode_callback():
 
 def test_interactive_tab():
     layout = app.layout()
-    toolbar = layout.children[2]
-    assert toolbar.id == 'interactive-toolbar'
-    assert len(toolbar.children) == 1
-    assert toolbar.children[0].id == 'kpi-strip-container'
-    assert len(toolbar.children[0].children.children) == 6
+    assert all(getattr(child, 'id', None) != 'interactive-toolbar' for child in layout.children)
     result = app.render_dashboard('interactive')
-    sections = result.children[1:]
+    sections = result.children
     assert len(sections) == 1
     cards = [card for section in sections for card in section.children[1].children]
     assert len(cards) == 5
     assert all(len(card.children) >= 2 for card in cards)
     assert all(card.children[0].className == 'chart-header' for card in cards)
     assert all(card.children[1].config.get('staticPlot') is not True for card in cards)
-    assert app.toggle_interactive_toolbar('interactive') == {'display': 'block'}
 
 
 def test_callback_http():
@@ -99,7 +93,7 @@ def test_callback_http():
     })
     assert response.status_code == 200
     content = response.get_json()['response']['dashboard-content']['children']
-    first_graph = content['props']['children'][1]['props']['children'][1]['props']['children'][0]['props']['children'][1]
+    first_graph = content['props']['children'][0]['props']['children'][1]['props']['children'][0]['props']['children'][1]
     assert first_graph['type'] == 'Graph'
     assert first_graph['props']['figure']['data']
 
@@ -118,11 +112,31 @@ def test_interactive_chart_callbacks():
     assert fig_repertoire.layout.showlegend is True
     assert fig_repertoire.layout.yaxis.title.text == 'Qtd estudantes'
 
-    fig_sankey = app.update_attitude_matrix('sankey')
-    assert fig_sankey.data[0].type == 'sankey'
+    fig_slope = app.update_attitude_slope('confidence', 'supportive')
+    assert len(fig_slope.data) == 5
+    assert fig_slope.layout.showlegend is True
+
+    fig_slope_opp = app.update_attitude_slope('academic', 'unsupportive')
+    assert len(fig_slope_opp.data) == 2
 
     fig_dumbbell = app.update_policy_integrity('unsupportive', 'dumbbell')
     assert len(fig_dumbbell.data) >= 3
+
+
+def test_attitude_slope_callback_http():
+    client = app.server.test_client()
+    res = client.post('/_dash-update-component', json={
+        'output': 'graph-attitude-slope.figure',
+        'outputs': {'id': 'graph-attitude-slope', 'property': 'figure'},
+        'inputs': [
+            {'id': 'ctrl-slope-group', 'property': 'value', 'value': 'study_level'},
+            {'id': 'ctrl-slope-polarity', 'property': 'value', 'value': 'unsupportive'},
+        ],
+        'state': [],
+        'changedPropIds': ['ctrl-slope-group.value'],
+    })
+    assert res.status_code == 200
+    assert len(res.get_json()['response']['graph-attitude-slope']['figure']['data']) == 3
 
 
 def test_production_without_raw(tmp_path):

@@ -4,9 +4,12 @@ from functools import lru_cache
 from dash import Dash, Input, MATCH, Output, ctx, dcc, html
 from src.config import ROOT, TITLE
 from src.datasets.registry import available_datasets, get_dataset
-from src.components.filters import kpi_strip
 from src.charts import profile, awareness, academic_integrity, policies
-from pages.dashboard import build_static_figure, render_static, render_interactive
+from pages.dashboard import (
+    build_static_figure,
+    render_interactive,
+    render_static,
+)
 
 
 @lru_cache(maxsize=4)
@@ -32,7 +35,6 @@ def layout():
     datasets = available_datasets()
     if not datasets:
         return html.Main(html.H1("Base processada não encontrada"))
-    frame = dataset_frame(next(iter(datasets)))
     return html.Main([
         html.Header(html.H1(TITLE), className="dashboard-header"),
         dcc.Tabs(
@@ -54,13 +56,6 @@ def layout():
                 ),
             ],
         ),
-        html.Div(
-            id="interactive-toolbar",
-            style={"display": "none"},
-            children=[
-                html.Div(kpi_strip(frame, len(frame)), id="kpi-strip-container"),
-            ],
-        ),
         dcc.Loading(html.Div(id="dashboard-content"), type="circle", color="#0c3064"),
     ], className="dashboard")
 
@@ -71,16 +66,6 @@ app.layout = layout
 def _strip_title(figure):
     figure.update_layout(title_text=None, margin_t=25)
     return figure
-
-
-@app.callback(
-    Output("interactive-toolbar", "style"),
-    Input("dashboard-tabs", "value"),
-)
-def toggle_interactive_toolbar(tab):
-    if tab == "interactive":
-        return {"display": "block"}
-    return {"display": "none"}
 
 
 @app.callback(
@@ -136,13 +121,21 @@ def update_repertoire(group):
 
 
 @app.callback(
-    Output("graph-attitude-matrix", "figure"),
-    Input("ctrl-attitude-view", "value"),
+    Output("graph-attitude-slope", "figure"),
+    Input("ctrl-slope-group", "value"),
+    Input("ctrl-slope-polarity", "value"),
     prevent_initial_call=True,
 )
-def update_attitude_matrix(view):
+def update_attitude_slope(group="faculty", polarity="supportive"):
     frame = dataset_frame(_default_dataset_id())
-    return _strip_title(academic_integrity.attitude_matrix(frame, "percent", view=view))
+    return _strip_title(
+        academic_integrity.attitude_slope(
+            frame,
+            mode="percent",
+            group=group or "faculty",
+            polarity=polarity or "supportive",
+        )
+    )
 
 
 @app.callback(

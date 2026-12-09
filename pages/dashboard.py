@@ -44,7 +44,7 @@ STATIC_MODE_OPTIONS = [
 
 STATIC_SECTIONS = [
     ("Perfil dos respondentes", [
-        ("faculty", ("faculty",), profile.faculty, "Faculdade", False, {}),
+        ("faculty", ("faculty",), profile.faculty, "Área", False, {}),
         ("study_level", ("study_level",), profile.study_level, "Nível de estudo", False, {}),
         ("confidence", ("confidence",), profile.confidence, "Confiança na escrita acadêmica · 1–5", True, {}),
     ]),
@@ -115,13 +115,7 @@ def _build_section(frame, dataset, mode, active_group, title, specifications, st
 
 def render_static(frame, dataset, mode="percent"):
     """Renderiza os 8 gráficos estáticos da base completa com seletor individual de unidade."""
-    blocks = [
-        html.P(
-            f"Visualizações estáticas da base completa (Qtd estudantes: {len(frame):,}".replace(",", ".")
-            + ") — 8 gráficos estáticos do relatório. Nos gráficos com seletor, alterne entre porcentagem e valor inteiro.",
-            className="tab-intro",
-        )
-    ]
+    blocks = []
 
     for title, specs in STATIC_SECTIONS:
         prepared_specs = []
@@ -143,13 +137,7 @@ def render_static(frame, dataset, mode="percent"):
 def render_interactive(frame, dataset, mode="percent", group=None):
     """Renderiza 5 gráficos interativos com controles próprios por gráfico."""
     active_group = None if group in (None, "", "none") else group
-    blocks = [
-        html.P(
-            "Visualizações interativas com controles próprios por gráfico e exploração dinâmica — "
-            "5 visualizações interativas.",
-            className="tab-intro",
-        )
-    ]
+    blocks = []
 
     specs_by_section = [
         ("Exploração interativa", [
@@ -176,15 +164,14 @@ def render_interactive(frame, dataset, mode="percent", group=None):
                     _dropdown("ctrl-repertoire-group", "Comparar por:", GROUP_OPTIONS, "none"),
                 ],
             }),
-            (("grammar_attitude", "essay_attitude"), academic_integrity.attitude_matrix, "Matriz de transição ética: apoio gramatical × redação integral", True, {
-                "graph_id": "graph-attitude-matrix",
+            (("grammar_attitude", "essay_attitude"), academic_integrity.attitude_slope, "Mudança de postura: apoio gramatical → redação integral", True, {
+                "graph_id": "graph-attitude-slope",
                 "controls": [
-                    _dropdown("ctrl-attitude-view", "Modo:", [
-                        {"label": "Heatmap (% do total)", "value": "total"},
-                        {"label": "Heatmap (% por linha · gramática)", "value": "row"},
-                        {"label": "Heatmap (% por coluna · redação)", "value": "col"},
-                        {"label": "Fluxo Sankey", "value": "sankey"},
-                    ], "total"),
+                    _dropdown("ctrl-slope-group", "Agrupar por:", academic_integrity.SLOPE_GROUP_OPTIONS, "faculty"),
+                    _radio("ctrl-slope-polarity", "Postura:", [
+                        {"label": "Favoráveis", "value": "supportive"},
+                        {"label": "Contrários", "value": "unsupportive"},
+                    ], "supportive"),
                 ],
             }),
             (("policy", "grammar_attitude", "essay_attitude"), policies.policy_integrity, "Preferência de política × postura ética (apoio gramatical vs. redação integral)", True, {

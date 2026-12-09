@@ -1,8 +1,21 @@
 import plotly.graph_objects as go
 from src.charts.common import empty, finish, groups
-from src.datasets.schema import ATTITUDES, label
+from src.config import MIN_COMPARISON_N
+from src.datasets.schema import ACADEMIC, ATTITUDES, CATEGORIES, LIKERT, label
 
 COLORS = ["#0c3064", "#8caed6", "#cbd5e1", "#f5a1a5", "#ed1c24", "#e2e8f0"]
+
+SLOPE_GROUP_OPTIONS = [
+    {"label": "Área", "value": "faculty"},
+    {"label": "Nível de estudo", "value": "study_level"},
+    {"label": "Confiança na escrita", "value": "confidence"},
+    {"label": "Uso acadêmico de IA", "value": "academic"},
+]
+SLOPE_PALETTE = ["#0c3064", "#ed1c24", "#2563eb", "#10b981", "#f59e0b"]
+SLOPE_POLARITY = {
+    "supportive": (["Supportive", "Somewhat supportive"], "favoráveis"),
+    "unsupportive": (["Unsupportive", "Somewhat unsupportive"], "contrários"),
+}
 
 
 def acceptance(frame, mode="percent", group=None):
@@ -145,4 +158,129 @@ def attitude_matrix(frame, mode="percent", view="total"):
     fig.update_yaxes(title="Apoio gramatical com IA", type="category", autorange="reversed")
     fig = finish(fig, title)
     fig.update_layout(height=520, margin=dict(l=24, r=24, t=70, b=110))
+    return fig
+
+
+
+def _slope_groups(frame, group="faculty"):
+    if group == "confidence":
+        parts = [(f"Confiança {c}", frame[frame.confidence.eq(c)]) for c in range(1, 6)]
+    elif group == "academic":
+        mask = frame.purposes.map(lambda v: ACADEMIC in v)
+        parts = [
+            ("Usa para fins acadêmicos", frame[mask]),
+            ("Não usa para fins acadêmicos", frame[~mask]),
+        ]
+    elif group == "study_level":
+        parts = [(label(v), frame[frame.study_level.eq(v)]) for v in CATEGORIES["study_level"] if v != "Not sure"]
+    else:
+        parts = [(label(v), frame[frame.faculty.eq(v)]) for v in CATEGORIES["faculty"] if v != "Not sure"]
+    return [(name, subset) for name, subset in parts if len(subset) >= MIN_COMPARISON_N]
+
+
+def _spread_y_positions(items, min_gap):
+    """Afasta verticalmente rótulos muito próximos para evitar sobreposição."""
+    ordered = sorted(items, key=lambda item: item[0])
+    placed = []
+    for y_val, text, color in ordered:
+        y_pos = y_val
+        if placed and (y_pos - placed[-1][0]) < min_gap:
+            y_pos = placed[-1][0] + min_gap
+        placed.append((y_pos, text, color))
+    return placed
+
+
+def attitude_slope(frame, mode="percent", group="faculty", polarity="supportive"):
+    target_vals, polarity_lbl = SLOPE_POLARITY.get(polarity, SLOPE_POLARITY["supportive"])
+    title = f"Apoio gramatical → redação integral (% {polarity_lbl} por grupo)"
+    if frame.empty:
+        return empty(title)
+    grouped = _slope_groups(frame, group or "faculty")
+    if not grouped:
+        return empty(title, f"Nenhum grupo com pelo menos {MIN_COMPARISON_N} respostas neste recorte.")
+
+    fig = go.Figure()
+    left_labels, right_labels = [], []
+    max_val = 0.0
+
+    for idx, (name, subset) in enumerate(grouped):
+        n = len(subset)
+        gram_n = int(subset.grammar_attitude.isin(target_vals).sum())
+        essay_n = int(subset.essay_attitude.isin(target_vals).sum())
+        gram_pct = 100 * gram_n / n
+        essay_pct = 100 * essay_n / n
+        y_vals = [gram_pct, essay_pct] if mode == "percent" else [gram_n, essay_n]
+        max_val = max(max_val, max(y_vals))
+        color = SLOPE_PALETTE[idx % len(SLOPE_PALETTE)]
+        diff_pp = essay_pct - gram_pct
+
+        fig.add_trace(go.Scatter(
+            x=["Apoio gramatical", "Redação integral"],
+            y=y_vals,
+            name=name,
+            mode="lines+markers",
+            line=dict(color=color, width=3),
+            marker=dict(size=10, color=color, line=dict(color="#ffffff", width=1.8)),
+            customdata=[
+                [name, gram_n, gram_pct, n, diff_pp],
+                [name, essay_n, essay_pct, n, diff_pp],
+            ],
+            hovertemplate=(
+                "<b>%{customdata[0]}</b> · %{x}<br>"
+                f"{polarity_lbl.capitalize()}: <b>%{{customdata[2]:.1f}}%</b> "
+                "(Qtd estudantes: %{customdata[1]} de %{customdata[3]})<br>"
+                "Variação (redação − gramática): %{customdata[4]:+.1f} p.p.<extra></extra>"
+            ),
+        ))
+        fmt = (lambda v: f"{v:.1f}%") if mode == "percent" else (lambda v: f"{int(v)}")
+        left_labels.append((y_vals[0], fmt(y_vals[0]), color))
+        right_labels.append((y_vals[1], fmt(y_vals[1]), color))
+
+    y_top = min(105.0, max(35.0, max_val * 1.2)) if mode == "percent" else max(10.0, max_val * 1.2)
+    min_gap = y_top * 0.065
+
+    for y_pos, txt, color in _spread_y_positions(left_labels, min_gap):
+        fig.add_annotation(
+            x="Apoio gramatical",
+            y=y_pos,
+            text=txt,
+            showarrow=False,
+            xshift=-14,
+            xanchor="right",
+            yanchor="middle",
+            font=dict(size=11.5, color=color),
+        )
+    for y_pos, txt, color in _spread_y_positions(right_labels, min_gap):
+        fig.add_annotation(
+            x="Redação integral",
+            y=y_pos,
+            text=txt,
+            showarrow=False,
+            xshift=14,
+            xanchor="left",
+            yanchor="middle",
+            font=dict(size=11.5, color=color),
+        )
+
+    finish(fig, title)
+    fig.update_xaxes(
+        type="category",
+        range=[-0.32, 1.32],
+        showgrid=True,
+        gridcolor="#e2e8f0",
+        gridwidth=1.5,
+        tickfont=dict(size=13),
+        ticklabelstandoff=8,
+    )
+    fig.update_yaxes(
+        title=f"% {polarity_lbl}" if mode == "percent" else f"Qtd estudantes ({polarity_lbl})",
+        ticksuffix="%" if mode == "percent" else "",
+        range=[0, y_top],
+    )
+    fig.update_layout(
+        height=430,
+        showlegend=True,
+        legend=dict(orientation="h", yanchor="top", y=-0.16, x=0, title_text=""),
+        margin=dict(l=16, r=24, t=40, b=95),
+    )
     return fig

@@ -16,7 +16,13 @@ def finish(fig, title, note="", horizontal=False):
         legend=dict(orientation="h", yanchor="top", y=-0.22, x=0, title_text="", traceorder="normal"),
         meta={"methodology": note}, hoverlabel=dict(bgcolor="white"),
     )
-    fig.update_xaxes(automargin=True, fixedrange=False, zeroline=False)
+    has_bar = any(getattr(trace, "type", None) == "bar" for trace in fig.data)
+    fig.update_xaxes(
+        automargin=True,
+        fixedrange=False,
+        zeroline=False,
+        **(dict(ticklabelstandoff=10, title_standoff=14) if has_bar else {}),
+    )
     fig.update_yaxes(automargin=True, fixedrange=False, zeroline=False)
     if horizontal:
         fig.update_yaxes(autorange="reversed")

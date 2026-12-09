@@ -9,7 +9,7 @@ def confidence(frame, mode="percent", group=None):
 
 
 def faculty(frame, mode="percent", group=None):
-    return bars(frame, "faculty", CATEGORIES["faculty"], "Quem respondeu: faculdades", mode, group)
+    return bars(frame, "faculty", CATEGORIES["faculty"], "Quem respondeu: áreas", mode, group)
 
 
 STUDY_LEVEL_COLORS = {
@@ -222,7 +222,7 @@ def faculty_study_level(
     *args,
     **kwargs,
 ):
-    title = "Composição demográfica: nível de estudo × faculdade"
+    title = "Composição demográfica: nível de estudo × área"
     filtered = filter_faculty_study_frame(frame, profile_filter=profile_filter, hide_unknown=hide_unknown)
     if filtered.empty:
         return empty(title)
@@ -249,7 +249,7 @@ def faculty_study_level(
     else:
         parent_col, child_col = "faculty", "study_level"
         parent_order, child_order = fac_order, level_order
-        parent_axis_title, parent_singular = "Faculdade", "faculdade"
+        parent_axis_title, parent_singular = "Área", "área"
         child_colors = STUDY_LEVEL_COLORS
 
     present_parents = [p for p in parent_order if (filtered[parent_col] == p).any()]

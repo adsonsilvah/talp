@@ -97,8 +97,6 @@ def tools_academic(frame, mode="percent", target_purpose=ACADEMIC):
 
     x_vals = [r["known_pct"] if mode == "percent" else r["known_n"] for r in rows]
     y_vals = [r["target_pct"] if mode == "percent" else r["target_n"] for r in rows]
-    max_target = max(r["target_n"] for r in rows) or 1
-    sizes = [max(16, 46 * (r["target_n"] / max_target) ** 0.5) for r in rows]
 
     fig = go.Figure(go.Scatter(
         x=x_vals,
@@ -106,9 +104,9 @@ def tools_academic(frame, mode="percent", target_purpose=ACADEMIC):
         mode="markers",
         text=[r["tool"] for r in rows],
         marker=dict(
-            size=sizes,
+            size=14,
             color=PALETTE[0],
-            opacity=0.82,
+            opacity=0.88,
             line=dict(color=PALETTE[1], width=2),
         ),
         customdata=[[r["known_n"], r["known_pct"], r["target_n"], r["target_pct"], r["total"]] for r in rows],
@@ -119,42 +117,50 @@ def tools_academic(frame, mode="percent", target_purpose=ACADEMIC):
         ),
     ))
 
-    # Posicionamento sem sobreposição para rótulos de bolhas próximas
+    # Posicionamento sem sobreposição para rótulos de pontos próximos
     x_span = (max(x_vals) - min(x_vals)) or 1
     y_span = (max(y_vals) - min(y_vals)) or 1
-    indexed = sorted(range(len(rows)), key=lambda i: (x_vals[i], y_vals[i]))
+    indexed = sorted(range(len(rows)), key=lambda i: (x_vals[i], -y_vals[i]))
     placed = []
-    offsets = [(0, -26), (52, -26), (56, 0), (52, 26), (0, 28), (-52, -26)]
     for i in indexed:
         xi, yi = x_vals[i], y_vals[i]
-        is_crowded = any(
-            abs(xi - x_vals[j]) / x_span < 0.09 and abs(yi - y_vals[j]) / y_span < 0.25
-            for j in placed
-        )
-        if not is_crowded:
-            ax, ay = 0, -max(24, int(sizes[i] / 2) + 12)
-            showarrow = False
-        else:
-            cluster_idx = sum(
-                1 for j in placed
-                if abs(xi - x_vals[j]) / x_span < 0.09 and abs(yi - y_vals[j]) / y_span < 0.25
+        nearby = [
+            j for j in placed
+            if abs(xi - x_vals[j]) / x_span < 0.09 and abs(yi - y_vals[j]) / y_span < 0.25
+        ]
+        if (xi / x_span) < 0.08:
+            ay = 14 * len(nearby) if nearby else 0
+            fig.add_annotation(
+                x=xi,
+                y=yi,
+                text=rows[i]["tool"],
+                showarrow=True,
+                arrowhead=0,
+                arrowcolor="#94a3b8",
+                arrowwidth=1,
+                ax=22,
+                ay=ay,
+                xanchor="left",
+                yanchor="middle",
+                font=dict(size=12, color="#0c3064"),
+                bgcolor="rgba(255,255,255,0.82)",
             )
-            ax, ay = offsets[min(cluster_idx, len(offsets) - 1)]
-            showarrow = True
-        fig.add_annotation(
-            x=xi,
-            y=yi,
-            text=rows[i]["tool"],
-            showarrow=showarrow,
-            arrowhead=0,
-            arrowcolor="#94a3b8",
-            arrowwidth=1,
-            ax=ax,
-            ay=ay,
-            xanchor="left" if ax > 0 else ("right" if ax < 0 else "center"),
-            font=dict(size=12, color="#0c3064"),
-            bgcolor="rgba(255,255,255,0.82)",
-        )
+        else:
+            below_left_cluster = (xi / x_span) < 0.22 and any(
+                (x_vals[j] / x_span) < 0.08 and y_vals[j] >= yi
+                for j in placed
+            )
+            fig.add_annotation(
+                x=xi,
+                y=yi,
+                text=rows[i]["tool"],
+                showarrow=False,
+                yshift=-14 if below_left_cluster else 14,
+                xanchor="right" if (mode == "percent" and xi > 84) else "center",
+                yanchor="top" if below_left_cluster else "bottom",
+                font=dict(size=12, color="#0c3064"),
+                bgcolor="rgba(255,255,255,0.82)",
+            )
         placed.append(i)
 
     max_y = max(y_vals + [1])
