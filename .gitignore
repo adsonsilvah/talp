@@ -4,10 +4,13 @@ __pycache__/
 .pytest_cache/
 .env
 .env.*
-!.env.example
 .local/
 data/raw/*
 referencias/
 exports/
+docs/
+scripts/
+relatorio final/
+requirements-lock.txt
 *.log
 .DS_Store

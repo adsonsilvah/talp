@@ -80,7 +80,3 @@ def chart_card(figure, wide=False, controls=None, graph_id=None, static=False, a
         children.append(footer)
 
     return html.Section(children, className=card_class)
-
-
-def unavailable():
-    return html.Div("Esta base não oferece os atributos necessários para esta análise.", className="notice")

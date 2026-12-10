@@ -5,14 +5,6 @@ def percentage(count, denominator):
     return 100 * count / denominator if denominator else None
 
 
-def apply_filters(frame, faculties=None, levels=None, confidence=None):
-    result = frame
-    for field, values in (("faculty", faculties), ("study_level", levels), ("confidence", confidence)):
-        if values:
-            result = result[result[field].isin(values)]
-    return result.copy()
-
-
 def selection(frame, field, option):
     return int(frame[field].map(lambda values: option in values).sum())
 

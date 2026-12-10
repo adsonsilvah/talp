@@ -190,25 +190,6 @@
     }
   }
 
-  function adaptSankey(data, layout) {
-    const trace = data[0];
-    if (trace.node && Array.isArray(trace.node.label)) {
-      trace.node.label = trace.node.label.map((lbl) => {
-        const compact = String(lbl)
-          .replace(/^Gramática:\s*/i, "Gram.: ")
-          .replace(/^Redação:\s*/i, "Red.: ")
-          .replace(/Parcialmente /gi, "Parc. ");
-        return wrapText(compact, 14);
-      });
-      trace.node.thickness = 12;
-      trace.node.pad = 10;
-    }
-    trace.textfont = { size: 10, color: "#0c3064" };
-    layout.margin = { l: 4, r: 4, t: 10, b: 10 };
-    layout.height = 460;
-    return 460;
-  }
-
   function adaptHorizontalBars(data, layout) {
     const isOverlay = layout.barmode === "overlay";
     const isGrouped = data.length > 1 && !isOverlay;
@@ -545,7 +526,6 @@
       const hasBarV = data.some((t) => t.type === "bar" && t.orientation !== "h");
       const hasPie = data.some((t) => t.type === "pie");
       const hasHeatmap = data.some((t) => t.type === "heatmap");
-      const hasSankey = data.some((t) => t.type === "sankey");
       const isDumbbell =
         data.length >= 3 &&
         data[0].type === "scatter" &&
@@ -564,8 +544,6 @@
         targetHeight = adaptPie(data, layout);
       } else if (hasHeatmap) {
         targetHeight = adaptHeatmap(data, layout);
-      } else if (hasSankey) {
-        targetHeight = adaptSankey(data, layout);
       } else if (hasBarH) {
         targetHeight = adaptHorizontalBars(data, layout);
       } else if (hasBarV) {

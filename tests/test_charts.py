@@ -1,15 +1,15 @@
 import numpy as np
 import pytest
 from src.charts.awareness import awareness, purposes, confidence_academic, tools_academic, repertoire
-from src.charts.profile import confidence, faculty, study_level, faculty_study_level, profile_comparison
-from src.charts.academic_integrity import acceptance, attitude_matrix, attitude_slope
+from src.charts.profile import confidence, faculty, study_level, profile_comparison
+from src.charts.academic_integrity import acceptance, attitude_slope
 from src.charts.policies import policies, policy_integrity
 from src.datasets.schema import ATTITUDES, label
 
 CHARTS = [
     awareness, purposes, confidence_academic, tools_academic, repertoire,
-    confidence, faculty, study_level, faculty_study_level, profile_comparison,
-    acceptance, attitude_matrix, attitude_slope, policies, policy_integrity,
+    confidence, faculty, study_level, profile_comparison,
+    acceptance, attitude_slope, policies, policy_integrity,
 ]
 
 
@@ -72,11 +72,6 @@ def test_interactive_modes(frame):
     comp = profile_comparison(frame, profile_a='study_level:Undergraduate', profile_b='study_level:Postgraduate - Research')
     assert len(comp.data) == 2
     assert comp.layout.barmode == 'group'
-    assert faculty_study_level(frame, view='bar').layout.barmode == 'group'
-    assert faculty_study_level(frame, view='stacked').layout.barmode == 'stack'
-    assert attitude_matrix(frame, view='row').data[0].type == 'heatmap'
-    assert attitude_matrix(frame, view='col').data[0].type == 'heatmap'
-    assert attitude_matrix(frame, view='sankey').data[0].type == 'sankey'
     assert policy_integrity(frame, polarity='unsupportive', view='dumbbell').data
 
 

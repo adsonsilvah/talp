@@ -78,7 +78,7 @@ def render_dashboard(tab):
     frame = dataset_frame(dataset_id)
     if tab == "static":
         return render_static(frame, dataset, mode="percent")
-    return render_interactive(frame, dataset, mode="percent", group=None)
+    return render_interactive(frame, dataset, mode="percent")
 
 
 @app.callback(

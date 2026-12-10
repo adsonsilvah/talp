@@ -84,15 +84,13 @@ def build_static_figure(chart_key, frame, mode="percent"):
     return figure
 
 
-def _build_section(frame, dataset, mode, active_group, title, specifications, static=False):
+def _build_section(frame, dataset, mode, title, specifications, static=False):
     cards = []
     for spec in specifications:
         fields, builder, heading, wide = spec[:4]
         extra = spec[4] if len(spec) > 4 else {}
         if dataset.supports(*fields):
             call_kwargs = dict(extra.get("kwargs", {}))
-            if not static and extra.get("supports_group"):
-                call_kwargs["group"] = active_group
             chart_mode = extra.get("fixed_mode", mode)
             figure = builder(frame, chart_mode, **call_kwargs)
             figure.update_layout(title_text=heading)
@@ -127,16 +125,15 @@ def render_static(frame, dataset, mode="percent"):
                     _radio({"type": "static-mode", "chart": key}, "", STATIC_MODE_OPTIONS, mode),
                 ]
             prepared_specs.append((fields, builder, heading, wide, spec_extra))
-        sec = _build_section(frame, dataset, mode, None, title, prepared_specs, static=True)
+        sec = _build_section(frame, dataset, mode, title, prepared_specs, static=True)
         if sec is not None:
             blocks.append(sec)
 
     return html.Div(blocks, id="static-view")
 
 
-def render_interactive(frame, dataset, mode="percent", group=None):
+def render_interactive(frame, dataset, mode="percent"):
     """Renderiza 5 gráficos interativos com controles próprios por gráfico."""
-    active_group = None if group in (None, "", "none") else group
     blocks = []
 
     specs_by_section = [
@@ -192,14 +189,8 @@ def render_interactive(frame, dataset, mode="percent", group=None):
     ]
 
     for title, specs in specs_by_section:
-        sec = _build_section(frame, dataset, mode, active_group, title, specs, static=False)
+        sec = _build_section(frame, dataset, mode, title, specs, static=False)
         if sec is not None:
             blocks.append(sec)
 
     return html.Div(blocks, id="interactive-view")
-
-
-def render(frame, dataset, mode="percent", group=None, tab="interactive", *args, **kwargs):
-    if tab == "static":
-        return render_static(frame, dataset, mode=mode)
-    return render_interactive(frame, dataset, mode=mode, group=group)

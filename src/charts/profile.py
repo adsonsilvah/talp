@@ -1,6 +1,6 @@
 import plotly.graph_objects as go
 from src.charts.common import PALETTE, bars, empty, finish
-from src.datasets.schema import ACADEMIC, CATEGORIES, label
+from src.datasets.schema import CATEGORIES, label
 from src.processing.metrics import metrics
 
 
@@ -49,31 +49,6 @@ def study_level(frame, mode="percent", group=None):
     finish(fig, title)
     fig.update_layout(showlegend=True, margin=dict(l=24, r=24, t=70, b=95))
     return fig
-
-
-FACULTY_COLORS = {
-    "Humanities and Social Sciences": "#2563EB",
-    "Health and Life Sciences": "#10B981",
-    "Science and Engineering": "#F59E0B",
-    "Not sure": "#EF4444",
-}
-
-
-def filter_faculty_study_frame(frame, profile_filter="all", hide_unknown=False):
-    filtered = frame
-    if profile_filter == "conf_low":
-        filtered = filtered[filtered.confidence.isin([1, 2])]
-    elif profile_filter == "conf_mid":
-        filtered = filtered[filtered.confidence.eq(3)]
-    elif profile_filter == "conf_high":
-        filtered = filtered[filtered.confidence.isin([4, 5])]
-    elif profile_filter == "acad_yes":
-        filtered = filtered[filtered.purposes.map(lambda v: ACADEMIC in v)]
-    elif profile_filter == "acad_no":
-        filtered = filtered[filtered.purposes.map(lambda v: ACADEMIC not in v)]
-    if hide_unknown:
-        filtered = filtered[filtered.faculty.ne("Not sure") & filtered.study_level.ne("Not sure")]
-    return filtered
 
 
 PROFILE_OPTIONS = [
@@ -209,127 +184,4 @@ def profile_comparison(
         fig.update_xaxes(range=[0, max_v * 1.18], title="Qtd estudantes", ticksuffix="")
 
     finish(fig, title, horizontal=True)
-    return fig
-
-
-def faculty_study_level(
-    frame,
-    mode="percent",
-    view="bar",
-    hierarchy="level_fac",
-    profile_filter="all",
-    hide_unknown=False,
-    *args,
-    **kwargs,
-):
-    title = "Composição demográfica: nível de estudo × área"
-    filtered = filter_faculty_study_frame(frame, profile_filter=profile_filter, hide_unknown=hide_unknown)
-    if filtered.empty:
-        return empty(title)
-
-    fac_order = [
-        "Humanities and Social Sciences",
-        "Health and Life Sciences",
-        "Science and Engineering",
-        "Not sure",
-    ]
-    level_order = [
-        "Undergraduate",
-        "Postgraduate - Taught",
-        "Postgraduate - Research",
-        "Foundation",
-        "Not sure",
-    ]
-
-    if hierarchy == "level_fac":
-        parent_col, child_col = "study_level", "faculty"
-        parent_order, child_order = level_order, fac_order
-        parent_axis_title, parent_singular = "Nível de estudo", "nível de estudo"
-        child_colors = FACULTY_COLORS
-    else:
-        parent_col, child_col = "faculty", "study_level"
-        parent_order, child_order = fac_order, level_order
-        parent_axis_title, parent_singular = "Área", "área"
-        child_colors = STUDY_LEVEL_COLORS
-
-    present_parents = [p for p in parent_order if (filtered[parent_col] == p).any()]
-    if not present_parents:
-        present_parents = sorted(filtered[parent_col].unique())
-
-    parent_totals = {p: int((filtered[parent_col] == p).sum()) for p in present_parents}
-    max_parent_total = max(parent_totals.values() or [1])
-    stacked = view == "stacked"
-
-    fig = go.Figure()
-    for idx, ch in enumerate(child_order):
-        c_name = label(ch)
-        x_vals, y_vals, texts, custom = [], [], [], []
-        for par in present_parents:
-            sub = filtered[filtered[parent_col] == par]
-            n_par = len(sub)
-            count = int((sub[child_col] == ch).sum())
-            pct = 100 * count / n_par if n_par else 0
-            x_vals.append(label(par))
-            y_vals.append(pct if mode == "percent" else count)
-            if stacked:
-                visible = (pct >= 6.5) if mode == "percent" else (count >= max_parent_total * 0.065)
-                if visible:
-                    texts.append(f"{pct:.1f}%" if mode == "percent" else str(count))
-                else:
-                    texts.append("")
-            else:
-                if count > 0:
-                    texts.append(f"{pct:.1f}%<br>({count})" if mode == "percent" else f"{count}<br>({pct:.1f}%)")
-                else:
-                    texts.append("")
-            custom.append([count, pct, n_par, label(par), par, ch])
-
-        if sum(c[0] for c in custom) > 0:
-            fig.add_trace(go.Bar(
-                x=x_vals,
-                y=y_vals,
-                name=c_name,
-                orientation="v",
-                marker_color=child_colors.get(ch, PALETTE[idx % len(PALETTE)]),
-                text=texts,
-                textposition="inside" if stacked else "outside",
-                insidetextanchor="middle" if stacked else None,
-                cliponaxis=False,
-                textfont=dict(
-                    size=11 if stacked else 10,
-                    color="white" if stacked else "#0c3064",
-                    family="Arial, sans-serif",
-                ),
-                customdata=custom,
-                hovertemplate=(
-                    "%{customdata[3]}<br>"
-                    "<b>" + c_name + "</b><br>"
-                    "Qtd estudantes: %{customdata[0]}<br>"
-                    f"Proporção: %{{customdata[1]:.1f}}% do(a) {parent_singular}<br>"
-                    f"Total no(a) {parent_singular}: %{{customdata[2]}}<extra></extra>"
-                ),
-            ))
-
-    fig.update_layout(
-        barmode="stack" if stacked else "group",
-        height=520,
-        legend=dict(orientation="h", yanchor="top", y=-0.18, x=0, title_text=""),
-        margin=dict(l=16, r=32, t=70, b=90),
-    )
-    if fig.data:
-        if mode == "percent":
-            if stacked:
-                fig.update_yaxes(range=[0, 105], title=f"% dos estudantes dentro de cada {parent_singular}", ticksuffix="%")
-            else:
-                max_y = max([row[1] for trace in fig.data for row in trace.customdata] or [80])
-                fig.update_yaxes(range=[0, min(105, max_y * 1.25)], title=f"% dos estudantes dentro de cada {parent_singular}", ticksuffix="%")
-        else:
-            if stacked:
-                fig.update_yaxes(range=[0, max_parent_total * 1.12], title="Qtd estudantes", ticksuffix="")
-            else:
-                max_y = max([row[0] for trace in fig.data for row in trace.customdata] or [800])
-                fig.update_yaxes(range=[0, max_y * 1.25], title="Qtd estudantes", ticksuffix="")
-    fig.update_xaxes(title=parent_axis_title)
-
-    finish(fig, title, horizontal=False)
     return fig
